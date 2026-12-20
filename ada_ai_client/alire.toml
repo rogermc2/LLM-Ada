@@ -1,0 +1,15 @@
+name = "ada_ai_client"
+description = "ada_ai_client"
+version = "0.1.0-dev"
+
+authors = ["Roger"]
+maintainers = ["Roger <rogermc@iinet.net.au>"]
+licenses = "MIT OR Apache-2.0 WITH LLVM-exception"
+website = ""
+tags = []
+
+executables = ["ada_ai_client"]
+
+[[depends-on]]
+json = "^6.0.0"
+
