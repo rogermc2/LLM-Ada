@@ -176,6 +176,17 @@ package body AI_Client is
          Strings.Free (Hdr_CT);
          Strings.Free (Hdr_Auth);
       end Cleanup;
+
+      procedure Check_Opt (Code : CURLcode; Option_Name : String) is
+      begin
+         if Code /= CURLE_OK then
+            Cleanup;
+            raise AI_Error with
+               "curl_easy_setopt (" & Option_Name & ") failed with code:" &
+               CURLcode'Image (Code);
+         end if;
+      end Check_Opt;
+
    begin
       Curl := curl_easy_init;
       if System."=" (Curl, System.Null_Address) then
@@ -186,25 +197,31 @@ package body AI_Client is
       Headers := curl_slist_append (Headers, Hdr_CT);
       Headers := curl_slist_append (Headers, Hdr_Auth);
 
-      Res := curl_easy_setopt_str  (Curl, CURLOPT_URL, URL_Ptr);
-      Res := curl_easy_setopt_ptr  (Curl, CURLOPT_HTTPHEADER, Headers);
-      Res := curl_easy_setopt_str  (Curl, CURLOPT_POSTFIELDS, Payload_Ptr);
-      Res := curl_easy_setopt_long
-         (Curl, CURLOPT_POSTFIELDSIZE, long (JSON_Payload'Length));
-      Res := curl_easy_setopt_ptr
-         (Curl, CURLOPT_WRITEFUNCTION, Write_Callback'Address);
-      Res := curl_easy_setopt_ptr
-         (Curl, CURLOPT_WRITEDATA, Response_Body'Address);
+      Check_Opt (curl_easy_setopt_str
+         (Curl, CURLOPT_URL, URL_Ptr), "CURLOPT_URL");
+      Check_Opt (curl_easy_setopt_ptr
+         (Curl, CURLOPT_HTTPHEADER, Headers), "CURLOPT_HTTPHEADER");
+      Check_Opt (curl_easy_setopt_str
+         (Curl, CURLOPT_POSTFIELDS, Payload_Ptr), "CURLOPT_POSTFIELDS");
+      Check_Opt (curl_easy_setopt_long
+         (Curl, CURLOPT_POSTFIELDSIZE, long (JSON_Payload'Length)),
+        "CURLOPT_POSTFIELDSIZE");
+      Check_Opt (curl_easy_setopt_ptr
+         (Curl, CURLOPT_WRITEFUNCTION, Write_Callback'Address),
+          "CURLOPT_WRITEFUNCTION");
+      Check_Opt (curl_easy_setopt_ptr
+         (Curl, CURLOPT_WRITEDATA, Response_Body'Address),
+          "CURLOPT_WRITEDATA");
 
       Res := curl_easy_perform (Curl);
       if Res /= CURLE_OK then
          Cleanup;
          raise AI_Error with "curl_easy_perform failed with code:" &
-          CURLcode'Image (Res);
+            CURLcode'Image (Res);
       end if;
 
-      Res := curl_easy_getinfo_long
-         (Curl, CURLINFO_RESPONSE_CODE, HTTP_Status);
+      Check_Opt (curl_easy_getinfo_long
+      (Curl, CURLINFO_RESPONSE_CODE, HTTP_Status), "CURLINFO_RESPONSE_CODE");
       Cleanup;
 
       if HTTP_Status < 200 or else HTTP_Status >= 300 then
@@ -221,6 +238,7 @@ package body AI_Client is
       when others =>
          Cleanup;
          raise;
+
    end Post_JSON;
 
    function Chat
