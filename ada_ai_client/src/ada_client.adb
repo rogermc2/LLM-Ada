@@ -17,7 +17,7 @@ begin
 
 exception
    when anError : AI_Client.AI_Error =>
-    Put_Line (Standard_Error,
+   Put_Line (Standard_Error,
       "AI Error: " & (Exception_Information (anError)));
 
 end Ada_Client;
