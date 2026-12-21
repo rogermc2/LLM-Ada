@@ -12,8 +12,11 @@ procedure Ada_Client is
    Sys_Prompt : constant String :=
     "You are a concise Ada 2012 programming assistant.";
 begin
-   Put_Line
-    (Agent.Chat (User_Prompt => Prompt, System_Prompt => Sys_Prompt));
+   --  Send a single user prompt (with optional system instruction)
+   --  and print the reply
+   New_Line;
+   Put_Line ("Agent's reply to chat message:");
+   Put_Line (Agent.Chat (Prompt, Sys_Prompt));
 
 exception
    when anError : AI_Client.AI_Error =>

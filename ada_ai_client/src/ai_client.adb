@@ -1,8 +1,11 @@
---  with Ada.Characters.Handling;
---  with Ada.Strings.Fixed;
+
+with System;
+
 with Interfaces.C;
 with Interfaces.C.Strings;
-with System;
+
+--  with Ada.Text_IO; use Ada.Text_IO;
+
 with JSON.Parsers;
 with JSON.Types;
 
@@ -11,6 +14,7 @@ package body AI_Client is
 
    package AI_JSON is new JSON.Types (Long_Integer, Long_Float);
    package AI_Parsers is new JSON.Parsers (AI_JSON);
+   type String_Access is access all Unbounded_String;
 
    --  libcurl C types and constants
    subtype CURL_Handle is System.Address;
@@ -70,21 +74,12 @@ package body AI_Client is
      with Import => True, Convention => C,
        External_Name => "ada_curl_getinfo_long";
 
-   type String_Access is access all Unbounded_String;
-
-   function Write_Callback
-     (Ptr      : System.Address;
-      Size     : size_t;
-      Nmemb    : size_t;
+   function Write_Callback (Ptr : System.Address; Size, Nmemb : size_t;
       Userdata : String_Access) return size_t
      with Convention => C;
 
-   function Write_Callback
-     (Ptr      : System.Address;
-      Size     : size_t;
-      Nmemb    : size_t;
-      Userdata : String_Access) return size_t
-   is
+   function Write_Callback (Ptr : System.Address; Size, Nmemb : size_t;
+      Userdata : String_Access) return size_t is
       Total_Bytes : constant size_t := Size * Nmemb;
       subtype Chunk_Array is char_array (1 .. Total_Bytes);
       Chunk : Chunk_Array;
@@ -141,19 +136,17 @@ package body AI_Client is
                end if;
          end case;
       end loop;
+
       return To_String (Result);
+
    end Escape_JSON;
 
-   function Post_JSON
-     (Self         : Client;
-      JSON_Payload : String) return String
-   is
+   function Post_JSON (Self : Client; JSON_Payload : String) return String is
       Curl          : CURL_Handle := System.Null_Address;
       Headers       : CURL_Slist  := System.Null_Address;
       Res           : CURLcode;
       HTTP_Status   : long := 0;
       Response_Body : aliased Unbounded_String;
-
       URL_Ptr     : Strings.chars_ptr :=
          Strings.New_String (To_String (Self.Endpoint));
       Payload_Ptr : Strings.chars_ptr := Strings.New_String (JSON_Payload);
@@ -241,11 +234,8 @@ package body AI_Client is
 
    end Post_JSON;
 
-   function Chat
-     (Self          : Client;
-      User_Prompt   : String;
-      System_Prompt : String := "") return String
-   is
+   function Chat (Self : Client; User_Prompt : String;
+     System_Prompt : String := "") return String is
       Payload : Unbounded_String;
    begin
       Append (Payload, "{""model"":""" &
@@ -253,16 +243,18 @@ package body AI_Client is
       Append (Payload, """messages"":[");
 
       if System_Prompt'Length > 0 then
-         Append
-           (Payload,
-            "{""role"":""system"",""content"":""" &
-            Escape_JSON (System_Prompt) & """},");
+         Append (Payload, "{""role"":""system"",""content"":""" &
+                  Escape_JSON (System_Prompt) & """},");
       end if;
 
-      Append
-        (Payload,
-         "{""role"":""user"",""content"":""" &
-          Escape_JSON (User_Prompt) & """}]}");
+      Append (Payload, "{""role"":""user"",""content"":""" &
+            Escape_JSON (User_Prompt) & """}]}");
+      
+      -- New_Line;
+      -- Put_Line ("***");
+      -- Put_Line ("  Chat.Payload: " & To_String (Payload));
+      -- Put_Line ("***");
+      -- New_Line;
 
       declare
          Raw_Body : constant String := Self.Post_JSON (To_String (Payload));
