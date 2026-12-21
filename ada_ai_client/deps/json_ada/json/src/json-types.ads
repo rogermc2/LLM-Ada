@@ -18,7 +18,6 @@ private with Ada.Containers.Vectors;
 private with Ada.Containers.Indefinite_Vectors;
 
 with Ada.Iterator_Interfaces;
-
 with JSON.Streams;
 
 generic
@@ -37,27 +36,19 @@ package JSON.Types is
 
    type Memory_Allocator
      (Maximum_Depth : Positive) is private;
-
    type Memory_Allocator_Ptr is not null access all Memory_Allocator;
 
    -----------------------------------------------------------------------------
 
-   type Value_Kind is
-     (Array_Kind,
-      Object_Kind,
-      String_Kind,
-      Integer_Kind,
-      Float_Kind,
-      Boolean_Kind,
-      Null_Kind);
-
+   type Value_Kind is (Array_Kind, Object_Kind, String_Kind, Integer_Kind,
+                        Float_Kind, Boolean_Kind, Null_Kind);
    type JSON_Value (Kind : Value_Kind) is tagged private
      with Constant_Indexing => Constant_Reference,
           Default_Iterator  => Iterate,
           Iterator_Element  => JSON_Value;
+   type Cursor (<>) is private;
 
    function Image (Object : JSON_Value) return String;
-
    --  Value will raise an Invalid_Type_Error exception if
    --  the JSON value is of the wrong kind
    function Value (Object : JSON_Value) return String;
@@ -71,21 +62,16 @@ package JSON.Types is
    function Contains (Object : JSON_Value; Key : String) return Boolean;
    --  Return True if the JSON object contains a key-value pair for
    --  the given key
-   --
    --  This function has a time complexity of O(n).
-   --
    --  Object must be a JSON object.
 
    function Get (Object : JSON_Value; Index : Positive) return JSON_Value;
    --  Return the JSON value at the given index in the JSON array
-   --
    --  Object must be a JSON array.
 
    function Get (Object : JSON_Value; Key : String) return JSON_Value;
    --  Return the JSON value for the given key in the JSON object
-   --
    --  This function has a time complexity of O(n).
-   --
    --  Object must be a JSON object.
 
    Invalid_Type_Error : exception;
@@ -143,20 +129,13 @@ package JSON.Types is
       Offset, Length : Streams.AS.Stream_Element_Offset) return JSON_Value;
 
    function Create_Integer (Value : Integer_Type) return JSON_Value;
-
    function Create_Float (Value : Float_Type) return JSON_Value;
-
    function Create_Boolean (Value : Boolean) return JSON_Value;
-
    function Create_Null return JSON_Value;
-
-   function Create_Array
-     (Allocator : Memory_Allocator_Ptr;
-      Depth     : Positive) return JSON_Value;
-
-   function Create_Object
-     (Allocator : Memory_Allocator_Ptr;
-      Depth     : Positive) return JSON_Value;
+   function Create_Array (Allocator : Memory_Allocator_Ptr;
+                          Depth     : Positive) return JSON_Value;
+   function Create_Object (Allocator : Memory_Allocator_Ptr;
+                           Depth     : Positive) return JSON_Value;
 
    -----------------------------------------------------------------------------
    --                                Iterating                                --
@@ -169,8 +148,6 @@ package JSON.Types is
    function Constant_Reference (Object : JSON_Value; Key : String)
      return JSON_Value;
    --  For Ada 2012 indexing syntax
-
-   type Cursor (<>) is private;
 
    function Constant_Reference (Object : aliased JSON_Value; Position : Cursor)
      return JSON_Value;

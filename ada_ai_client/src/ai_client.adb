@@ -249,12 +249,12 @@ package body AI_Client is
 
       Append (Payload, "{""role"":""user"",""content"":""" &
             Escape_JSON (User_Prompt) & """}]}");
-      
-      -- New_Line;
-      -- Put_Line ("***");
-      -- Put_Line ("  Chat.Payload: " & To_String (Payload));
-      -- Put_Line ("***");
-      -- New_Line;
+
+      --  New_Line;
+      --  Put_Line ("***");
+      --  Put_Line ("  Chat.Payload: " & To_String (Payload));
+      --  Put_Line ("***");
+      --  New_Line;
 
       declare
          Raw_Body : constant String := Self.Post_JSON (To_String (Payload));
