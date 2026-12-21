@@ -1,0 +1,27 @@
+authors = [
+"onox",
+]
+description = "An Ada 2012 library for parsing JSON"
+licenses = "Apache-2.0"
+maintainers = [
+"onox <denkpadje@gmail.com>",
+]
+maintainers-logins = [
+"onox",
+]
+name = "json"
+project-files = [
+"json.gpr",
+]
+tags = [
+"json",
+]
+version = "6.0.0"
+website = "https://github.com/onox/json-ada"
+[build-switches]
+[build-switches."*"]
+style_checks = [
+"-gnatygAOM120-Is",
+]
+[build-switches.validation]
+compile_checks = "warnings"

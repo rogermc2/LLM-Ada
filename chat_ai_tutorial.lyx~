@@ -1,0 +1,1086 @@
+#LyX 2.5 created this file. For more info see https://www.lyx.org/
+\lyxformat 643
+\begin_document
+\begin_header
+\save_transient_properties true
+\origin unavailable
+\textclass article
+\begin_preamble
+
+\end_preamble
+\use_default_options false
+\maintain_unincluded_children no
+\language english
+\language_package none
+\inputencoding auto-legacy
+\fontencoding default
+\font_roman "default" "default"
+\font_sans "default" "default"
+\font_typewriter "default" "default"
+\font_math "auto" "auto"
+\font_default_family default
+\use_non_tex_fonts false
+\font_sc false
+\font_roman_osf false
+\font_sans_osf false
+\font_typewriter_osf false
+\font_sf_scale 100 100
+\font_tt_scale 100 100
+\use_microtype false
+\use_dash_ligatures true
+\graphics default
+\default_output_format default
+\output_sync 0
+\bibtex_command default
+\index_command default
+\float_placement class
+\float_alignment class
+\paperfontsize 12
+\spacing single
+\use_hyperref false
+\papersize default
+\use_geometry true
+\use_package amsmath 1
+\use_package amssymb 1
+\use_package cancel 0
+\use_package esint 1
+\use_package mathdots 0
+\use_package mathtools 0
+\use_package mhchem 0
+\use_package stackrel 0
+\use_package stmaryrd 0
+\use_package undertilde 0
+\cite_engine basic
+\cite_engine_type default
+\biblio_style plain
+\use_bibtopic false
+\use_indices false
+\paperorientation portrait
+\suppress_date false
+\justification default
+\crossref_package prettyref
+\use_formatted_ref 0
+\use_minted 0
+\use_lineno 0
+\backgroundcolor none
+\fontcolor none
+\notefontcolor lightgray
+\boxbgcolor red
+\table_border_color default
+\table_odd_row_color default
+\table_even_row_color default
+\table_alt_row_colors_start 1
+\index Index
+\shortcut idx
+\color #008000
+\end_index
+\leftmargin 10mm
+\topmargin 10mm
+\rightmargin 10mm
+\bottommargin 15mm
+\secnumdepth 3
+\tocdepth 3
+\paragraph_separation indent
+\paragraph_indentation default
+\is_math_indent 0
+\math_numbering_side default
+\quotes_style english
+\dynamic_quotes 0
+\papercolumns 1
+\papersides 1
+\paperpagestyle default
+\tablestyle default
+\tracking_changes false
+\output_changes false
+\change_bars false
+\postpone_fragile_content false
+\html_math_output 0
+\html_css_as_file 0
+\html_be_strict false
+\docbook_table_output 0
+\docbook_mathml_prefix 1
+\docbook_mathml_version 0
+\end_header
+
+\begin_body
+
+\begin_layout Title
+ada programming interface to ai agent tutorial
+\end_layout
+
+\begin_layout Standard
+To connect an Ada program to an AI agent (such as OpenAI,
+ Anthropic,
+ or a local Ollama server),
+ you typically build an HTTP client that sends JSON payloads to the provider's REST API,
+ or you expose your Ada code as a tool via the Model Context Protocol (MCP) over standard input/output (JSON-RPC).
+\end_layout
+
+\begin_layout Standard
+Let's check the current Alire ecosystem for HTTP/REST clients and JSON libraries in Ada.
+\end_layout
+
+\begin_layout Section
+Architecture Options
+\end_layout
+
+\begin_layout Standard
+There are two main ways to interface an Ada application with an AI agent,
+ depending on which side initiates the action:
+\end_layout
+
+\begin_layout Standard
+Direction Architecture Best Use Case Recommended Alire Crates
+\end_layout
+
+\begin_layout Standard
+Ada -> AI Agent
+\end_layout
+
+\begin_layout Standard
+REST / HTTP Client Your Ada program sends prompts,
+ sensor data,
+ or code to an LLM API (OpenAI,
+ Anthropic,
+ or local Ollama) and parses the response.
+ utilada,
+ utilada_curl (or utilada_aws),
+ json (or gnatcoll)
+\end_layout
+
+\begin_layout Standard
+AI Agent -> Ada
+\end_layout
+
+\begin_layout Standard
+MCP Server (JSON-RPC) An external AI agent (Claude Desktop,
+ Cursor,
+ VS Code Copilot) calls your Ada executable as a tool over standard I/O (stdio).
+ json (or gnatcoll),
+ Ada.Text_IO
+\end_layout
+
+\begin_layout Section
+Option 1:
+ Calling an AI Agent from Ada (REST API)
+\end_layout
+
+\begin_layout Standard
+For calling OpenAI-compatible APIs (including local models via Ollama,
+ which community members on the Ada-lang Forum note works out of the box),
+ you can either use the generated openai Alire crate by Stéphane Carrez or build a lightweight HTTP client using utilada_curl and json.
+ Building a direct HTTP client gives you full control over modern endpoints and agent tool-calling loops.
+\end_layout
+
+\begin_layout Subsection
+Initialize an Alire Project
+\end_layout
+
+\begin_layout Standard
+Create a binary project and add the HTTP and JSON dependencies:
+\end_layout
+
+\begin_layout LyX-Code
+alr init --bin ada_ai_client
+\end_layout
+
+\begin_layout LyX-Code
+cd ada_ai_client
+\end_layout
+
+\begin_layout LyX-Code
+alr with utilada
+\end_layout
+
+\begin_layout LyX-Code
+alr with utilada_curl
+\end_layout
+
+\begin_layout LyX-Code
+alr with json
+\end_layout
+
+\begin_layout Standard
+(Note:
+ Ensure that libcurl development headers are installed on your system—
+e.g.,
+ via Homebrew on macOS or apt on Linux).
+\end_layout
+
+\begin_layout Subsection
+Send a Prompt and Parse the Response
+\end_layout
+
+\begin_layout Standard
+Below is a complete example in src/ada_ai_client.adb that sends a chat request to an OpenAI-compatible endpoint (such as OpenAI or a local Ollama server at http://localhost:11434/v1/chat/completions) and extracts the reply.
+\end_layout
+
+\begin_layout Standard
+ada
+\end_layout
+
+\begin_layout LyX-Code
+with Ada.Text_IO;
+\end_layout
+
+\begin_layout LyX-Code
+with Ada.Environment_Variables;
+\end_layout
+
+\begin_layout LyX-Code
+with Util.Http.Clients;
+\end_layout
+
+\begin_layout LyX-Code
+with Util.Http.Clients.Curl;
+\end_layout
+
+\begin_layout LyX-Code
+with Util.Streams.Texts;
+\end_layout
+
+\begin_layout LyX-Code
+with JSON.Parsers;
+\end_layout
+
+\begin_layout LyX-Code
+with JSON.Types;
+\end_layout
+
+\begin_layout LyX-Code
+procedure Ada_AI_Client is
+\end_layout
+
+\begin_layout LyX-Code
+-- Instantiate JSON types using standard String
+\end_layout
+
+\begin_layout LyX-Code
+package AI_JSON is new JSON.Types (Long_Integer,
+ Long_Float);
+\end_layout
+
+\begin_layout LyX-Code
+package AI_Parsers is new JSON.Parsers (AI_JSON);
+\end_layout
+
+\begin_layout LyX-Code
+Http :
+ Util.Http.Clients.Client;
+\end_layout
+
+\begin_layout LyX-Code
+Response :
+ Util.Http.Clients.Response;
+\end_layout
+
+\begin_layout LyX-Code
+API_Key :
+ constant String :=
+\end_layout
+
+\begin_layout LyX-Code
+(if Ada.Environment_Variables.Exists ("OPENAI_API_KEY") then
+\end_layout
+
+\begin_layout LyX-Code
+Ada.Environment_Variables.Value ("OPENAI_API_KEY")
+\end_layout
+
+\begin_layout LyX-Code
+else
+\end_layout
+
+\begin_layout LyX-Code
+"ollama");
+ -- Fallback for local Ollama instances
+\end_layout
+
+\begin_layout LyX-Code
+Endpoint :
+ constant String := "http://localhost:11434/v1/chat/completions";
+\end_layout
+
+\begin_layout LyX-Code
+-- For OpenAI cloud,
+ use:
+ "https://openai.com"
+\end_layout
+
+\begin_layout LyX-Code
+Payload :
+ constant String :=
+\end_layout
+
+\begin_layout LyX-Code
+"{""model"":
+ ""llama3.2"",
+ " &
+\end_layout
+
+\begin_layout LyX-Code
+"""messages"":
+ [{""role"":
+ ""user"",
+ ""content"":
+ ""Explain Ada tasking in one sentence.""}]}";
+\end_layout
+
+\begin_layout LyX-Code
+begin
+\end_layout
+
+\begin_layout LyX-Code
+-- Register the Curl HTTP backend
+\end_layout
+
+\begin_layout LyX-Code
+Util.Http.Clients.Curl.Register;
+\end_layout
+
+\begin_layout LyX-Code
+-- Configure headers
+\end_layout
+
+\begin_layout LyX-Code
+Http.Add_Header ("Content-Type",
+ "application/json");
+\end_layout
+
+\begin_layout LyX-Code
+Http.Add_Header ("Authorization",
+ "Bearer " & API_Key);
+\end_layout
+
+\begin_layout LyX-Code
+-- Execute POST request
+\end_layout
+
+\begin_layout LyX-Code
+Http.Post (Endpoint,
+ Payload,
+ Response);
+\end_layout
+
+\begin_layout LyX-Code
+if Response.Get_Status = 200 then
+\end_layout
+
+\begin_layout LyX-Code
+declare
+\end_layout
+
+\begin_layout LyX-Code
+Raw_Body :
+ constant String := Response.Get_Body;
+\end_layout
+
+\begin_layout LyX-Code
+Parser :
+ AI_Parsers.Parser := AI_Parsers.Create (Raw_Body);
+\end_layout
+
+\begin_layout LyX-Code
+Root :
+ constant AI_JSON.JSON_Value := Parser.Parse;
+\end_layout
+
+\begin_layout LyX-Code
+Choices :
+ constant AI_JSON.JSON_Array := Root.Get ("choices").As_Array;
+\end_layout
+
+\begin_layout LyX-Code
+First :
+ constant AI_JSON.JSON_Value := Choices.Get (1);
+\end_layout
+
+\begin_layout LyX-Code
+Message :
+ constant AI_JSON.JSON_Value := First.Get ("message");
+\end_layout
+
+\begin_layout LyX-Code
+Content :
+ constant String := Message.Get ("content").As_String;
+\end_layout
+
+\begin_layout LyX-Code
+begin
+\end_layout
+
+\begin_layout LyX-Code
+Ada.Text_IO.Put_Line ("Agent Reply:
+ " & Content);
+\end_layout
+
+\begin_layout LyX-Code
+end;
+\end_layout
+
+\begin_layout LyX-Code
+else
+\end_layout
+
+\begin_layout LyX-Code
+Ada.Text_IO.Put_Line ("HTTP Error:" & Integer'Image (Response.Get_Status));
+\end_layout
+
+\begin_layout LyX-Code
+Ada.Text_IO.Put_Line (Response.Get_Body);
+\end_layout
+
+\begin_layout LyX-Code
+end if;
+\end_layout
+
+\begin_layout LyX-Code
+end Ada_AI_Client;
+\end_layout
+
+\begin_layout Subsection
+Implementing an Agentic Tool Loop
+\end_layout
+
+\begin_layout Standard
+To give the LLM access to Ada functions (e.g.,
+ reading hardware sensors or running verified calculations):
+\end_layout
+
+\begin_layout Standard
+Include a "tools" array in your JSON payload describing your Ada functions and their JSON Schema parameters.
+\end_layout
+
+\begin_layout Standard
+Check finish_reason in the response.
+ If it equals "tool_calls",
+ parse the function.name and function.arguments fields from message.tool_calls.
+\end_layout
+
+\begin_layout Standard
+Execute the corresponding Ada subprogram locally.
+\end_layout
+
+\begin_layout Standard
+Append a new message with "role":
+ "tool",
+ the tool_call_id,
+ and your Ada function's output string,
+ then POST the updated conversation array back to the API.
+\end_layout
+
+\begin_layout Section
+Option 2:
+ Exposing Ada as a Tool to an AI Agent (MCP Server)
+\end_layout
+
+\begin_layout Standard
+If you want an existing AI agent (such as Claude Desktop,
+ Cursor,
+ or VS Code) to drive your Ada application,
+ implement a Model Context Protocol (MCP) server over stdio.
+ 
+\end_layout
+
+\begin_layout Standard
+Because MCP over stdio uses newline-delimited JSON-RPC 2.0 messages,
+ you do not need an HTTP library—
+only Ada.Text_IO and a JSON crate (json or gnatcoll).
+\end_layout
+
+\begin_layout Standard
+Minimal MCP stdio Skeleton (src/ada_mcp_server.adb)
+\end_layout
+
+\begin_layout LyX-Code
+with Ada.Text_IO;
+\end_layout
+
+\begin_layout LyX-Code
+with JSON.Parsers;
+\end_layout
+
+\begin_layout LyX-Code
+with JSON.Types;
+\end_layout
+
+\begin_layout LyX-Code
+procedure Ada_MCP_Server is
+\end_layout
+
+\begin_layout LyX-Code
+package MCP_JSON is new JSON.Types (Long_Integer,
+ Long_Float);
+\end_layout
+
+\begin_layout LyX-Code
+package MCP_Parsers is new JSON.Parsers (MCP_JSON);
+\end_layout
+
+\begin_layout LyX-Code
+procedure Send_Response (JSON_Text :
+ String) is
+\end_layout
+
+\begin_layout LyX-Code
+begin
+\end_layout
+
+\begin_layout LyX-Code
+-- MCP stdio transport requires single-line JSON followed by a newline
+\end_layout
+
+\begin_layout LyX-Code
+Ada.Text_IO.Put_Line (JSON_Text);
+\end_layout
+
+\begin_layout LyX-Code
+Ada.Text_IO.Flush;
+\end_layout
+
+\begin_layout LyX-Code
+end Send_Response;
+\end_layout
+
+\begin_layout LyX-Code
+begin
+\end_layout
+
+\begin_layout LyX-Code
+while not Ada.Text_IO.End_Of_File loop
+\end_layout
+
+\begin_layout LyX-Code
+declare
+\end_layout
+
+\begin_layout LyX-Code
+Line :
+ constant String := Ada.Text_IO.Get_Line;
+\end_layout
+
+\begin_layout LyX-Code
+Parser :
+ MCP_Parsers.Parser := MCP_Parsers.Create (Line);
+\end_layout
+
+\begin_layout LyX-Code
+Req :
+ constant MCP_JSON.JSON_Value := Parser.Parse;
+\end_layout
+
+\begin_layout LyX-Code
+Method :
+ constant String := Req.Get ("method").As_String;
+\end_layout
+
+\begin_layout LyX-Code
+begin
+\end_layout
+
+\begin_layout LyX-Code
+if Method = "initialize" then
+\end_layout
+
+\begin_layout LyX-Code
+declare
+\end_layout
+
+\begin_layout LyX-Code
+ID :
+ constant String := Long_Integer'Image (Req.Get ("id").As_Integer);
+\end_layout
+
+\begin_layout LyX-Code
+begin
+\end_layout
+
+\begin_layout LyX-Code
+Send_Response
+\end_layout
+
+\begin_layout LyX-Code
+("{""jsonrpc"":""2.0"",""id"":" & ID & "," &
+\end_layout
+
+\begin_layout LyX-Code
+"""result"":{""protocolVersion"":""2024-11-05""," &
+\end_layout
+
+\begin_layout LyX-Code
+"""capabilities"":{""tools"":{}}," &
+\end_layout
+
+\begin_layout LyX-Code
+"""serverInfo"":{""name"":""ada-mcp-tool"",""version"":""1.0.0""}}}");
+\end_layout
+
+\begin_layout LyX-Code
+end;
+\end_layout
+
+\begin_layout LyX-Code
+elsif Method = "tools/list" then
+\end_layout
+
+\begin_layout LyX-Code
+declare
+\end_layout
+
+\begin_layout LyX-Code
+ID :
+ constant String := Long_Integer'Image (Req.Get ("id").As_Integer);
+\end_layout
+
+\begin_layout LyX-Code
+begin
+\end_layout
+
+\begin_layout LyX-Code
+Send_Response
+\end_layout
+
+\begin_layout LyX-Code
+("{""jsonrpc"":""2.0"",""id"":" & ID & "," &
+\end_layout
+
+\begin_layout LyX-Code
+"""result"":{""tools"":[{""name"":""compute_checksum""," &
+\end_layout
+
+\begin_layout LyX-Code
+"""description"":""Computes a verified Ada checksum""," &
+\end_layout
+
+\begin_layout LyX-Code
+"""inputSchema"":{""type"":""object"",""properties"":{""data"":{""type"":""string""}}}}]}}");
+\end_layout
+
+\begin_layout LyX-Code
+end;
+\end_layout
+
+\begin_layout LyX-Code
+elsif Method = "tools/call" then
+\end_layout
+
+\begin_layout LyX-Code
+declare
+\end_layout
+
+\begin_layout LyX-Code
+ID :
+ constant String := Long_Integer'Image (Req.Get ("id").As_Integer);
+\end_layout
+
+\begin_layout LyX-Code
+Data :
+ constant String :=
+\end_layout
+
+\begin_layout LyX-Code
+Req.Get ("params").Get ("arguments").Get ("data").As_String;
+\end_layout
+
+\begin_layout LyX-Code
+-- Call your native Ada logic here
+\end_layout
+
+\begin_layout LyX-Code
+Result_Str :
+ constant String := "Processed " & Integer'Image (Data'Length) & " bytes in Ada";
+\end_layout
+
+\begin_layout LyX-Code
+begin
+\end_layout
+
+\begin_layout LyX-Code
+Send_Response
+\end_layout
+
+\begin_layout LyX-Code
+("{""jsonrpc"":""2.0"",""id"":" & ID & "," &
+\end_layout
+
+\begin_layout LyX-Code
+"""result"":{""content"":[{""type"":""text"",""text"":""" & Result_Str & """}]}}");
+\end_layout
+
+\begin_layout LyX-Code
+end;
+\end_layout
+
+\begin_layout LyX-Code
+end if;
+\end_layout
+
+\begin_layout LyX-Code
+exception
+\end_layout
+
+\begin_layout LyX-Code
+when others =>
+\end_layout
+
+\begin_layout LyX-Code
+-- Never write debug logs to Standard_Output;
+ use Standard_Error
+\end_layout
+
+\begin_layout LyX-Code
+Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error,
+ "Error parsing JSON-RPC message");
+\end_layout
+
+\begin_layout LyX-Code
+end;
+\end_layout
+
+\begin_layout LyX-Code
+end loop;
+\end_layout
+
+\begin_layout LyX-Code
+end Ada_MCP_Server;
+\end_layout
+
+\begin_layout Standard
+(Note:
+ When building an MCP stdio server in Ada,
+ always direct diagnostic logs to Ada.Text_IO.Standard_Error so they do not corrupt the JSON-RPC stream on Standard_Output.)
+\end_layout
+
+\begin_layout Section
+Key Ada-Specific Caveats
+\end_layout
+
+\begin_layout Standard
+String Escaping in JSON:
+\end_layout
+
+\begin_layout Standard
+Raw string concatenation works for simple hardcoded payloads,
+ but when passing dynamic text or LLM outputs back into JSON,
+ use GNATCOLL.JSON (Write / Set_Field) or json-ada's serialization utilities so quotes,
+ newlines,
+ and backslashes are properly escaped.
+ Note that json-ada does not support 
+\backslash
+uXXXX Unicode escape sequences,
+ so prefer gnatcoll if your AI agent returns escaped Unicode characters.
+\end_layout
+
+\begin_layout Standard
+Stack Size on Deep JSON Trees:
+\end_layout
+
+\begin_layout Standard
+LLM responses with long context windows or nested tool schemas can produce large JSON trees.
+ If you encounter Storage_Error during parsing,
+ link with -Wl,-stack_size,0x1000000 (macOS) or run your parser inside an Ada task with a custom pragma Storage_Size.
+ 
+\end_layout
+
+\begin_layout Section
+build fails
+\end_layout
+
+\begin_layout Standard
+build fails with:
+\end_layout
+
+\begin_layout LyX-Code
+ⓘ Building ada_ai_client=0.1.0-dev/ada_ai_client.gpr...
+\end_layout
+
+\begin_layout LyX-Code
+utilada_core.gpr:2:17:
+ duplicate project name "utilada_core"
+\end_layout
+
+\begin_layout LyX-Code
+utilada_core.gpr:2:17:
+ already in "/System/Volumes/Data/llm_projects/Ada/ada_ai_client/alire/cache/dependencies/utilada_2.9.0_bd635f55/utilada_core.gpr"
+\end_layout
+
+\begin_layout LyX-Code
+utilada_core.gpr:2:17:
+ duplicate project name "utilada_core"
+\end_layout
+
+\begin_layout LyX-Code
+utilada_core.gpr:2:17:
+ already in "/System/Volumes/Data/llm_projects/Ada/ada_ai_client/alire/cache/dependencies/utilada_2.9.0_bd635f55/utilada_core.gpr"
+\end_layout
+
+\begin_layout LyX-Code
+utilada_base.gpr:4:17:
+ duplicate project name "utilada_base"
+\end_layout
+
+\begin_layout LyX-Code
+utilada_base.gpr:4:17:
+ already in "/System/Volumes/Data/llm_projects/Ada/ada_ai_client/alire/cache/dependencies/utilada_2.9.0_bd635f55/utilada_base.gpr"
+\end_layout
+
+\begin_layout LyX-Code
+utilada_sys.gpr:5:17:
+ duplicate project name "utilada_sys"
+\end_layout
+
+\begin_layout LyX-Code
+utilada_sys.gpr:5:17:
+ already in "/System/Volumes/Data/llm_projects/Ada/ada_ai_client/alire/cache/dependencies/utilada_curl_2.5.0_f65f9ba9/utilada_sys.gpr"
+\end_layout
+
+\begin_layout LyX-Code
+gprbuild:
+ "/System/Volumes/Data/llm_projects/Ada/ada_ai_client/ada_ai_client.gpr" processing failed
+\end_layout
+
+\begin_layout Standard
+utilada_curl bundles its own internal subprojects (utilada_core,
+ utilada_base,
+ utilada_sys) which collide with the standalone utilada crate when both are listed in alire.toml.
+\end_layout
+
+\begin_layout Standard
+Additionally,
+ notice the version mismatch in your build log:
+ Alire resolved utilada_2.9.0 alongside an older utilada_curl_2.5.0 (likely because libcurl was not detected or constrained),
+ which creates two separate copies of utilada_core.gpr and utilada_sys.gpr.
+\end_layout
+
+\begin_layout Subsection
+How to Fix It
+\end_layout
+
+\begin_layout Standard
+Remove the redundant utilada dependency and pin utilada_curl to 2.9.0 so Alire resolves a single consistent version tree:
+\end_layout
+
+\begin_layout LyX-Code
+alr with --del utilada
+\end_layout
+
+\begin_layout LyX-Code
+alr with --del utilada_curl
+\end_layout
+
+\begin_layout LyX-Code
+alr with "utilada_curl^2.9.0"
+\end_layout
+
+\begin_layout Standard
+(Because utilada_curl already depends on utilada ^2.9.0,
+ Alire automatically pulls in the matching utilada crate without duplicating .gpr paths.)
+\end_layout
+
+\begin_layout Standard
+Verify that libcurl is available to Alire (macOS):
+\end_layout
+
+\begin_layout Standard
+If Alire previously downgraded utilada_curl to 2.5.0 because it couldn't find libcurl ensure that Homebrew's curl is installed and visible via pkg-config:
+\end_layout
+
+\begin_layout LyX-Code
+brew install curl pkg-config
+\end_layout
+
+\begin_layout LyX-Code
+export PKG_CONFIG_PATH="$(brew --prefix curl)/lib/pkgconfig:$PKG_CONFIG_PATH"
+\end_layout
+
+\begin_layout Standard
+Check ada_ai_client.gpr imports:
+\end_layout
+
+\begin_layout Standard
+Ensure that your project file only imports utilada_curl (and json),
+ not utilada alongside it:
+\end_layout
+
+\begin_layout LyX-Code
+with "config/ada_ai_client_config.gpr";
+\end_layout
+
+\begin_layout LyX-Code
+with "utilada_curl.gpr";
+\end_layout
+
+\begin_layout LyX-Code
+with "json.gpr";
+\end_layout
+
+\begin_layout LyX-Code
+project Ada_Ai_Client is
+\end_layout
+
+\begin_layout LyX-Code
+...
+\end_layout
+
+\begin_layout Standard
+Rebuild from a clean state:
+\end_layout
+
+\begin_layout LyX-Code
+alr update
+\end_layout
+
+\begin_layout LyX-Code
+alr build
+\end_layout
+
+\begin_layout Standard
+If alr with "utilada_curl^2.9.0" prints a solver conflict share the output of alr with or your alire.toml file so that I can help resolve the exact version constraint.
+\end_layout
+
+\begin_layout LyX-Code
+Utilada_curl
+\end_layout
+
+\begin_layout Standard
+This small library provides an HTTP backend on top of CURL.
+ An alternate HTTP backend is provided by AWS with utilada_aws .
+\end_layout
+
+\begin_layout Standard
+The following external dependencies are unavailable within Alire:
+\end_layout
+
+\begin_layout Standard
+warn:
+ libcurl*
+\end_layout
+
+\begin_layout Standard
+Alire cannot detect libcurl on macOS because Homebrew installs curl as "keg-only" (so it doesn't shadow macOS's system curl) and macOS's built-in libcurl does not ship with a .pc file for pkg-config.
+\end_layout
+
+\begin_layout Subsection
+Option A:
+ Use utilada_aws instead (Zero External C Libraries)
+\end_layout
+
+\begin_layout Standard
+If you want to avoid external C library detection completely then replace utilada_curl with utilada_aws.
+ It uses the pure-Ada AWS (Ada Web Server) client backend and requires zero system dependencies:
+\end_layout
+
+\begin_layout LyX-Code
+alr with --del utilada_curl
+\end_layout
+
+\begin_layout LyX-Code
+alr with utilada_aws
+\end_layout
+
+\begin_layout Standard
+.
+\end_layout
+
+\begin_layout Standard
+In src/ada_ai_client.adb,
+ swap the Curl import and registration for AWS:
+\end_layout
+
+\begin_layout LyX-Code
+with Util.Http.Clients.AWS;
+\end_layout
+
+\begin_layout Standard
+-- Inside begin:
+\end_layout
+
+\begin_layout LyX-Code
+Util.Http.Clients.AWS.Register;
+\end_layout
+
+\begin_layout Standard
+(Note:
+ If you use utilada_aws for HTTPS endpoints like https://openai.com,
+ ensure the aws crate has SSL enabled in your alire.toml via [configuration.values] aws.Secure_Socket = "openssl",
+ or stick to http://localhost:11434 for local Ollama).
+\end_layout
+
+\begin_layout Subsection
+Option B:
+ Fix libcurl Detection & Linking on macOS
+\end_layout
+
+\begin_layout Standard
+Because Alire's libcurl external definition lacks a macOS Homebrew rule (it primarily targets Debian/Ubuntu libcurl4-openssl-dev),
+ Alire prints that warning even when curl is installed.
+ However,
+ that message is only a warning—
+Alire still generates the configuration and lets you build as long as gprbuild can find the library during linking.
+ 
+\end_layout
+
+\begin_layout Standard
+Install Homebrew's curl (ensuring it matches your Mac's architecture—
+/opt/homebrew for Apple Silicon or /usr/local for Intel):
+\end_layout
+
+\begin_layout LyX-Code
+brew install curl
+\end_layout
+
+\begin_layout Standard
+Pass the Homebrew libcurl linker path in ada_ai_client.gpr:
+\end_layout
+
+\begin_layout Standard
+Because curl is keg-only in Homebrew,
+ add its library path to Linker'Default_Switches in your .gpr file:
+\end_layout
+
+\begin_layout LyX-Code
+package Linker is
+\end_layout
+
+\begin_layout LyX-Code
+for Default_Switches ("Ada") use
+\end_layout
+
+\begin_layout LyX-Code
+("-L/opt/homebrew/opt/curl/lib",
+ "-lcurl");
+\end_layout
+
+\begin_layout LyX-Code
+-- Use "-L/usr/local/opt/curl/lib" if on an Intel Mac
+\end_layout
+
+\begin_layout LyX-Code
+end Linker;
+\end_layout
+
+\begin_layout Standard
+Proceed past the warning and build:
+\end_layout
+
+\begin_layout Standard
+When alr with "utilada_curl^2.9.0" asks Do you want to continue?
+ press Y then run:
+\end_layout
+
+\begin_layout LyX-Code
+alr build
+\end_layout
+
+\begin_layout Standard
+Utilada_curl
+\end_layout
+
+\begin_layout Standard
+This small library provides an HTTP backend on top of CURL.
+ It can be used by the Util.
+ Http package.
+\end_layout
+
+\end_body
+\end_document

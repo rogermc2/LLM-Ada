@@ -8,8 +8,13 @@ licenses = "MIT OR Apache-2.0 WITH LLVM-exception"
 website = ""
 tags = []
 
-executables = ["ada_ai_client"]
+executables = ["ada_client"]
+
+[environment]
+MACOSX_DEPLOYMENT_TARGET.set = "27.0"
 
 [[depends-on]]
 json = "^6.0.0"
 
+[[pins]]
+json = { path = "deps/json_ada/json" }

@@ -2,3 +2,8 @@
 /bin/
 /alire/
 /config/
+/deps/json_ada/json/alire/
+/deps/json_ada/json/lib/
+/deps/json_ada/json/obj/
+ada_client
+.DS_Store

@@ -1052,10 +1052,6 @@ for Default_Switches ("Ada") use
 \end_layout
 
 \begin_layout LyX-Code
--- Use "-L/usr/local/opt/curl/lib" if on an Intel Mac
-\end_layout
-
-\begin_layout LyX-Code
 end Linker;
 \end_layout
 
