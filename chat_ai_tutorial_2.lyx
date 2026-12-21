@@ -1,0 +1,316 @@
+#LyX 2.5 created this file. For more info see https://www.lyx.org/
+\lyxformat 643
+\begin_document
+\begin_header
+\save_transient_properties true
+\origin unavailable
+\textclass article
+\begin_preamble
+
+\end_preamble
+\use_default_options false
+\maintain_unincluded_children no
+\language english
+\language_package none
+\inputencoding auto-legacy
+\fontencoding default
+\font_roman "default" "default"
+\font_sans "default" "default"
+\font_typewriter "default" "default"
+\font_math "auto" "auto"
+\font_default_family default
+\use_non_tex_fonts false
+\font_sc false
+\font_roman_osf false
+\font_sans_osf false
+\font_typewriter_osf false
+\font_sf_scale 100 100
+\font_tt_scale 100 100
+\use_microtype false
+\use_dash_ligatures true
+\graphics default
+\default_output_format default
+\output_sync 0
+\bibtex_command default
+\index_command default
+\float_placement class
+\float_alignment class
+\paperfontsize 12
+\spacing single
+\use_hyperref false
+\papersize default
+\use_geometry true
+\use_package amsmath 1
+\use_package amssymb 1
+\use_package cancel 0
+\use_package esint 1
+\use_package mathdots 0
+\use_package mathtools 0
+\use_package mhchem 0
+\use_package stackrel 0
+\use_package stmaryrd 0
+\use_package undertilde 0
+\cite_engine basic
+\cite_engine_type default
+\biblio_style plain
+\use_bibtopic false
+\use_indices false
+\paperorientation portrait
+\suppress_date false
+\justification default
+\crossref_package prettyref
+\use_formatted_ref 0
+\use_minted 0
+\use_lineno 0
+\backgroundcolor none
+\fontcolor none
+\notefontcolor lightgray
+\boxbgcolor red
+\table_border_color default
+\table_odd_row_color default
+\table_even_row_color default
+\table_alt_row_colors_start 1
+\index Index
+\shortcut idx
+\color #008000
+\end_index
+\leftmargin 10mm
+\topmargin 10mm
+\rightmargin 10mm
+\bottommargin 15mm
+\secnumdepth 3
+\tocdepth 3
+\paragraph_separation indent
+\paragraph_indentation default
+\is_math_indent 0
+\math_numbering_side default
+\quotes_style english
+\dynamic_quotes 0
+\papercolumns 1
+\papersides 1
+\paperpagestyle default
+\tablestyle default
+\tracking_changes false
+\output_changes false
+\change_bars false
+\postpone_fragile_content false
+\html_math_output 0
+\html_css_as_file 0
+\html_be_strict false
+\docbook_table_output 0
+\docbook_mathml_prefix 1
+\docbook_mathml_version 0
+\end_header
+
+\begin_body
+
+\begin_layout Standard
+Verify utilada_curl is in alire.toml
+\end_layout
+
+\begin_layout Standard
+Run alr with with no arguments to confirm utilada_curl is actually recorded in your dependencies:
+\end_layout
+
+\begin_layout LyX-Code
+alr with.
+\end_layout
+
+\begin_layout Standard
+• If utilada_curl is not listed (because alr aborted or skipped it on the libcurl warning),
+ add it with --force so Alire registers the crate even when the external libcurl check emits a warning:
+\end_layout
+
+\begin_layout LyX-Code
+alr with json
+\end_layout
+
+\begin_layout LyX-Code
+------------------------------------------------------------------------------------------------------
+\end_layout
+
+\begin_layout Standard
+Bypass utilada completely with a Thin libcurl Binding (~25 Lines of Ada)
+\end_layout
+
+\begin_layout Standard
+If utilada continues to hit macOS/GNAT version quirks,
+ you don't actually need utilada or utilada_curl at all—
+you can bind directly to curl_easy_perform using Interfaces.C and GNATCOLL.JSON (or json-ada),
+ giving you zero third-party HTTP crate dependencies:
+\end_layout
+
+\begin_layout Standard
+1.
+ Keep only json in alire.toml:
+\end_layout
+
+\begin_layout LyX-Code
+alr with --del utilada_curl
+\end_layout
+
+\begin_layout Standard
+2.
+ Replace src/ada_ai_client.adb with a direct libcurl call (or ask if you'd like the complete self-contained file).
+\end_layout
+
+\begin_layout Standard
+Remove utilada_curl so only json remains:
+\end_layout
+
+\begin_layout LyX-Code
+alr with --del utilada_curl
+\end_layout
+
+\begin_layout LyX-Code
+alr with json
+\end_layout
+
+\begin_layout Standard
+Remove utilada from Alire and clean the build artifacts:
+\end_layout
+
+\begin_layout LyX-Code
+alr with --del utilada
+\end_layout
+
+\begin_layout LyX-Code
+alr clean
+\end_layout
+
+\begin_layout LyX-Code
+alr build
+\end_layout
+
+\begin_layout Standard
+Remove utilada_aws so only json remains then rebuild:
+\end_layout
+
+\begin_layout LyX-Code
+alr with --del utilada_aws
+\end_layout
+
+\begin_layout LyX-Code
+alr clean
+\end_layout
+
+\begin_layout LyX-Code
+alr build
+\end_layout
+
+\begin_layout Section
+Code 7 (CURLE_COULDNT_CONNECT)
+\end_layout
+
+\begin_layout Standard
+curl_easy_perform return code 7 is CURLE_COULDNT_CONNECT,
+ which means your C shim and Ada bindings are now working cleanly—
+libcurl simply could not connect to the target host (http://localhost:11434).
+\end_layout
+
+\begin_layout Standard
+How to Resolve Code 7 (CURLE_COULDNT_CONNECT)
+\end_layout
+
+\begin_layout Standard
+Choose the fix matching the AI backend you want to call:
+\end_layout
+
+\begin_layout Subsection
+Option A:
+ Connecting to a Local Ollama Server
+\end_layout
+
+\begin_layout Standard
+Code 7 means the Ollama background service isn't running or listening on port 11434:
+\end_layout
+
+\begin_layout Standard
+1.
+ Start Ollama in a separate terminal (or launch the Ollama macOS app):
+\end_layout
+
+\begin_layout LyX-Code
+ollama serve
+\end_layout
+
+\begin_layout Standard
+2.
+ Ensure the model is pulled (matching "llama3.2" in your payload):
+\end_layout
+
+\begin_layout LyX-Code
+ollama pull llama3.2
+\end_layout
+
+\begin_layout Standard
+3.
+ Re-run Ada client:
+\end_layout
+
+\begin_layout Standard
+./ada_ai_client
+\end_layout
+
+\begin_layout Subsection
+Option B:
+ Connecting to a Cloud API (OpenAI,
+ Anthropic,
+ OpenRouter,
+ etc.)
+\end_layout
+
+\begin_layout Standard
+If you don't have Ollama installed locally and want to call a cloud API instead:
+\end_layout
+
+\begin_layout Standard
+1.
+ Update Endpoint and the model name in src/ada_ai_client.adb:ada
+\end_layout
+
+\begin_layout LyX-Code
+Endpoint :
+ constant String := "https://openai.com";
+\end_layout
+
+\begin_layout LyX-Code
+Payload :
+ constant String :=
+\end_layout
+
+\begin_layout LyX-Code
+"{""model"":
+ ""gpt-4o-mini"",
+ " &
+\end_layout
+
+\begin_layout LyX-Code
+"""messages"":
+ [{""role"":
+ ""user"",
+ ""content"":
+ ""Explain Ada tasking in one sentence.""}]}";
+\end_layout
+
+\begin_layout Standard
+2.
+ Rebuild,
+ export your API key,
+ and run:
+\end_layout
+
+\begin_layout LyX-Code
+alr build
+\end_layout
+
+\begin_layout LyX-Code
+export OPENAI_API_KEY="sk-your-key-here"
+\end_layout
+
+\begin_layout LyX-Code
+./ada_ai_client
+\end_layout
+
+\end_body
+\end_document
