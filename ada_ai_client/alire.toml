@@ -10,7 +10,7 @@ tags = []
 
 executables = ["ada_client"]
 
-[environment]
+[environment.'case(os)'.macos]
 MACOSX_DEPLOYMENT_TARGET.set = "27.0"
 
 [[depends-on]]
