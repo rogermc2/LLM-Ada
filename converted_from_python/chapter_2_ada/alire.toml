@@ -8,4 +8,4 @@ licenses = "MIT OR Apache-2.0 WITH LLVM-exception"
 website = ""
 tags = []
 
-executables = ["setup_environment"]
+executables = ["basic_llm_api"]

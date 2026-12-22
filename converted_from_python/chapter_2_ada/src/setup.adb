@@ -1,3 +1,4 @@
+
 with Ada.Text_IO; use Ada.Text_IO;
 with Ada.Directories; use Ada.Directories;
 with Ada.Environment_Variables;
@@ -34,6 +35,7 @@ package body Setup is
             end;
          end;
       end loop;
+
    end Find_Project_Root;
 
    --  Is_Project_Root is the equivalent of:
@@ -56,13 +58,14 @@ package body Setup is
       use Ada.Strings.Fixed;
       File : File_Type;
    begin
-      Put_Line ("Load_Dotenv entered.");
+      Put_Line ("Load_Dotenv Path: " & Path);
       if not Exists (Path) then
          Put_Line ("Load_Dotenv path " & Path &
             " doesn't exist.");
          return;
       end if;
 
+      delay (10.0);
       Open (File, In_File, Path);
       while not End_Of_File (File) loop
          declare
@@ -101,25 +104,20 @@ package body Setup is
       end loop;
       Close (File);
 
-      Put_Line ("Load_Dotenv done.");
-      Flush;
+      Put_Line (".env loaded.");
 
    end Load_Dotenv;
 
    procedure Setup_Environment is
       PROJECT_ROOT : constant String := Find_Project_Root;
 
-      --  Note: Python's sys.path manipulation has no direct Ada equivalent.
-      --  Ada resolves units at compile time, so ensure the project's source
-      --  directories are included through the GNAT project file or -I flags.
-
       --  Note: %load_ext autoreload / %autoreload 2 are IPython/Jupyter magics
       --  with no Ada equivalent; they are omitted
       --  (Ada code is compiled, not reloaded).
    begin
-      Put_Line ("Project root: " & PROJECT_ROOT);
+      Put_Line ("Setup.Setup_Environment Project root: " & PROJECT_ROOT);
+      New_Line;
       Load_Dotenv (Compose (PROJECT_ROOT, ".env"));
-      Put_Line (".env loaded.");
 
    end Setup_Environment;
 
