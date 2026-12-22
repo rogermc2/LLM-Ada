@@ -1,0 +1,73 @@
+with Ada.Text_IO;                use Ada.Text_IO;
+with Ada.Environment_Variables;
+with Ada.Streams;                use Ada.Streams;
+with AWS.Client;
+with AWS.Headers;
+with AWS.Response;
+with GNATCOLL.JSON;              use GNATCOLL.JSON;
+
+package body Basic_Openai_Call is
+
+   procedure Chat_Completion is
+
+      function To_String (Data : Stream_Element_Array) return String is
+         Result : String (1 .. Data'Length);
+         J      : Natural := 0;
+      begin
+         for I in Data'Range loop
+            J := J + 1;
+            Result (J) := Character'Val (Data (I));
+         end loop;
+         return Result;
+      end To_String;
+
+      Api_Key : constant String :=
+      Ada.Environment_Variables.Value ("OPENAI_API_KEY");
+
+      System_Msg : constant JSON_Value := Create_Object;
+      User_Msg   : constant JSON_Value := Create_Object;
+      Messages   : constant JSON_Value := Create_Array;
+      Request    : constant JSON_Value := Create_Object;
+      Headers    : AWS.Headers.List;
+      Reply      : AWS.Response.Data;
+      Reply_Json : JSON_Value;
+      Choices    : JSON_Array;
+      First      : JSON_Value;
+      Message    : JSON_Value;
+
+   begin
+      --  Build the messages array
+      Set_Field (System_Msg, "role", Create ("system"));
+      Set_Field (System_Msg, "content", Create ("You are a helpful assistant."));
+
+      Set_Field (User_Msg, "role", Create ("user"));
+      Set_Field (User_Msg, "content", Create ("What is the capital of France?"));
+
+      Append (Messages, System_Msg);
+      Append (Messages, User_Msg);
+
+      --  Build the request body
+      Set_Field (Request, "model", Create ("gpt-5-mini"));
+      Set_Field (Request, "messages", Messages);
+
+      --  Set HTTP headers
+      AWS.Headers.Set.Add (Headers, "Authorization", "Bearer " & Api_Key);
+
+      --  Send the request
+      Reply := AWS.Client.Post
+      (URL          => "https://api.openai.com/v1/chat/completions",
+         Data         => Write (Request, Compact => True),
+         Content_Type => "application/json",
+         Headers      => Headers);
+
+      --  Parse the response
+      Reply_Json := Read (To_String (AWS.Response.Message_Body (Reply)));
+
+      Choices := Get (Reply_Json, "choices");
+      First   := Get (Choices, 1);
+      Message := Get (First, "message");
+
+      Put_Line (Get (Message, "content"));
+   end Chat_Completion;
+
+end Basic_Openai_Call;
