@@ -17,19 +17,11 @@ package body Setup is
       Current : Unbounded_String := To_Unbounded_String (Current_Directory);
       Found   : Boolean := Is_Project_Root (Current_Directory);
    begin
-      --  Put_Line ("Find_Project_Root Current_Directory: " &
-      --  Current_Directory);
-      --  Put_Line ("Find_Project_Root Current: " & To_String (Current));
-      --  New_Line;
       while not Found loop
          declare
             Dir : constant String := To_String (Current);
          begin
-            --  Put_Line ("Find_Project_Root Dir: " & Dir);
-            --  if not Is_Project_Root (Dir) then
             Found := Is_Project_Root (Dir);
-            --    return Dir;
-            --  else
             if not Found then
                declare
                   Parent : constant String :=      Containing_Directory (Dir);
@@ -48,8 +40,8 @@ package body Setup is
 
    exception
       when anError : others =>
-      Put_Line ("Find_Project_Root error: " &
-      (Exception_Information (anError)));
+         Put_Line ("Find_Project_Root error: " &
+         (Exception_Information (anError)));
       return To_String (Current);
 
    end Find_Project_Root;
@@ -61,27 +53,15 @@ package body Setup is
       Agents : constant String := Compose (Dir, "scratch_agents");
       Found : Boolean := Exists (Toml);
    begin
-      --  Put_Line ("Is_Project_Root Toml: " & Toml);
-      --  Put_Line ("Is_Project_Root Toml Found: " & Boolean'Image (Found));
-      --  New_Line;
       --  Exists returns True if external file represented by Name exists
       --  and False otherwise.
       Found := Found and then Kind (Toml) = Ordinary_File;
-      --  Put_Line ("Is_Project_Root Toml is Ordinary_File: " &
-         --  Boolean'Image (Found));
       if Found then
          Found := Exists (Agents);
-         --  Put_Line ("Is_Project_Root Agents exist: " &
-         --    Boolean'Image (Found));
-         --  New_Line;
-         Found := Kind (Agents) = Directory;
+         Found := Found and Kind (Agents) = Directory;
       end if;
 
-      New_Line;
       return Found;
-      --  and then Kind (Toml) = Ordinary_File
-      --  and then Exists (Agents)
-      --  and then Kind (Agents) = Directory;
 
    end Is_Project_Root;
 
@@ -92,7 +72,6 @@ package body Setup is
       use Ada.Strings.Fixed;
       File : File_Type;
    begin
-      --  Put_Line ("Load_Dotenv Path: " & Path);
       if not Exists (Path) then
          Put_Line ("Load_Dotenv path " & Path &
             " doesn't exist.");
@@ -137,8 +116,6 @@ package body Setup is
       end loop;
       Close (File);
 
-      --  Put_Line ("Load_Dotenv .env loaded.");
-
    exception
       when anError : others =>
       Put_Line ("Load_Dotenv error: " &
@@ -154,7 +131,6 @@ package body Setup is
       --  with no Ada equivalent; they are omitted
       --  (Ada code is compiled, not reloaded).
    begin
-      --  Put_Line ("Setup.Setup_Environment Project root: " & PROJECT_ROOT);
       Load_Dotenv (Compose (PROJECT_ROOT, ".env"));
 
    end Setup_Environment;
