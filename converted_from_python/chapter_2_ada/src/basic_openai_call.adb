@@ -1,29 +1,18 @@
-with Ada.Text_IO;                use Ada.Text_IO;
+with Ada.Text_IO; use Ada.Text_IO;
 with Ada.Environment_Variables;
-with Ada.Streams;                use Ada.Streams;
+with Ada.Streams; use Ada.Streams;
 with AWS.Client;
 with AWS.Headers;
 with AWS.Response;
-with GNATCOLL.JSON;              use GNATCOLL.JSON;
+with GNATCOLL.JSON; use GNATCOLL.JSON;
 
 package body Basic_Openai_Call is
 
+   function To_String (Data : Stream_Element_Array) return String;
+
    procedure Chat_Completion is
-
-      function To_String (Data : Stream_Element_Array) return String is
-         Result : String (1 .. Data'Length);
-         J      : Natural := 0;
-      begin
-         for I in Data'Range loop
-            J := J + 1;
-            Result (J) := Character'Val (Data (I));
-         end loop;
-         return Result;
-      end To_String;
-
       Api_Key : constant String :=
       Ada.Environment_Variables.Value ("OPENAI_API_KEY");
-
       System_Msg : constant JSON_Value := Create_Object;
       User_Msg   : constant JSON_Value := Create_Object;
       Messages   : constant JSON_Value := Create_Array;
@@ -38,10 +27,12 @@ package body Basic_Openai_Call is
    begin
       --  Build the messages array
       Set_Field (System_Msg, "role", Create ("system"));
-      Set_Field (System_Msg, "content", Create ("You are a helpful assistant."));
+      Set_Field (System_Msg, "content",
+         Create ("You are a helpful assistant."));
 
       Set_Field (User_Msg, "role", Create ("user"));
-      Set_Field (User_Msg, "content", Create ("What is the capital of France?"));
+      Set_Field (User_Msg, "content",
+         Create ("What is the capital of France?"));
 
       Append (Messages, System_Msg);
       Append (Messages, User_Msg);
@@ -69,5 +60,18 @@ package body Basic_Openai_Call is
 
       Put_Line (Get (Message, "content"));
    end Chat_Completion;
+
+   function To_String (Data : Stream_Element_Array) return String is
+         Result : String (1 .. Data'Length);
+         J      : Natural := 0;
+   begin
+      for I in Data'Range loop
+         J := J + 1;
+         Result (J) := Character'Val (Data (I));
+      end loop;
+
+      return Result;
+
+   end To_String;
 
 end Basic_Openai_Call;

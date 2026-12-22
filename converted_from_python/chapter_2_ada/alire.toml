@@ -9,3 +9,6 @@ website = ""
 tags = []
 
 executables = ["basic_llm_api"]
+
+[[depends-on]]
+gnatcoll = "^26.0.0"
