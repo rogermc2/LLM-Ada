@@ -1,10 +1,11 @@
 
-with Ada.Text_IO; use Ada.Text_IO;
+with Ada.Exceptions; use Ada.Exceptions;
 with Ada.Directories; use Ada.Directories;
 with Ada.Environment_Variables;
 with Ada.Strings;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
+with Ada.Text_IO; use Ada.Text_IO;
 
 package body Setup is
 
@@ -15,39 +16,68 @@ package body Setup is
    function Find_Project_Root return String is
       Current : Unbounded_String := To_Unbounded_String (Current_Directory);
    begin
+      --  Put_Line ("Find_Project_Root Current_Directory: " &
+      --  Current_Directory);
+      --  Put_Line ("Find_Project_Root Current: " & To_String (Current));
+      --  New_Line;
       loop
          declare
-            Dir : constant String :=
-               To_String (Current);
+            Dir : constant String := To_String (Current);
          begin
+            Put_Line ("Find_Project_Root Dir: " & Dir);
             if Is_Project_Root (Dir) then
                return Dir;
+            else
+               declare
+                  Parent : constant String := Containing_Directory (Dir);
+               begin
+                  if Parent = Dir then
+                     Put_Line ("Project root not found");
+                     raise Ada.Directories.Name_Error;
+                  end if;
+                  Current := To_Unbounded_String (Parent);
+               end;
             end if;
-
-            declare
-               Parent : constant String := Containing_Directory (Dir);
-            begin
-               if Parent = Dir then
-                  Put_Line ("Project root not found");
-                  raise Ada.Directories.Name_Error;
-               end if;
-               Current := To_Unbounded_String (Parent);
-            end;
          end;
       end loop;
+
+      return To_String (Current);
+
+   exception
+      when anError : others =>
+      Put_Line ("Find_Project_Root error: " &
+      (Exception_Information (anError)));
 
    end Find_Project_Root;
 
    --  Is_Project_Root is the equivalent of:
    --  (p / "pyproject.toml").is_file() and (p / "scratch_agents").is_dir()
    function Is_Project_Root (Dir : String) return Boolean is
-      Toml   : constant String := Compose (Dir, "pyproject.toml");
+      Toml   : constant String := Compose (Dir, "alire.toml");
       Agents : constant String := Compose (Dir, "scratch_agents");
+      Found : Boolean := Exists (Toml);
    begin
-      return Exists (Toml)
-      and then Kind (Toml) = Ordinary_File
-      and then Exists (Agents)
-      and then Kind (Agents) = Directory;
+      Put_Line ("Is_Project_Root Toml: " & Toml);
+      Put_Line ("Is_Project_Root Toml Found: " & Boolean'Image (Found));
+      New_Line;
+      --  Exists returns True if external file represented by Name exists
+      --  and False otherwise.
+      Found := Found and then Kind (Toml) = Ordinary_File;
+      Put_Line ("Is_Project_Root Toml is Ordinary_File: " &
+          Boolean'Image (Found));
+      if Found then
+         Found := Found and then Exists (Agents);
+         Put_Line ("Is_Project_Root Agents exist: " &
+            Boolean'Image (Found));
+         New_Line;
+         Found := Kind (Agents) = Directory;
+      end if;
+
+      New_Line;
+      return Found;
+      -- and then Kind (Toml) = Ordinary_File
+      -- and then Exists (Agents)
+      -- and then Kind (Agents) = Directory;
 
    end Is_Project_Root;
 
@@ -105,6 +135,12 @@ package body Setup is
       Close (File);
 
       Put_Line (".env loaded.");
+
+   exception
+      when anError : others =>
+      Put_Line ( "Load_Dotenv error: " &
+      (Exception_Information (anError)));
+      raise;
 
    end Load_Dotenv;
 
