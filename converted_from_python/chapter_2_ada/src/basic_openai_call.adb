@@ -1,6 +1,9 @@
-with Ada.Text_IO; use Ada.Text_IO;
+
 with Ada.Environment_Variables;
+with Ada.Exceptions; use Ada.Exceptions;
 with Ada.Streams; use Ada.Streams;
+with Ada.Text_IO; use Ada.Text_IO;
+
 with AWS.Client;
 with AWS.Headers;
 with AWS.Response;
@@ -15,14 +18,16 @@ package body Basic_Openai_Call is
       Ada.Environment_Variables.Value ("OPENAI_API_KEY");
       System_Msg : constant JSON_Value := Create_Object;
       User_Msg   : constant JSON_Value := Create_Object;
-      Messages   : constant JSON_Value := Create_Array;
+      --  Messages   : constant JSON_Value := Create_Array;
       Request    : constant JSON_Value := Create_Object;
+      Payload  : constant JSON_Value := Create_Object;
+      Messages   : JSON_Array := Empty_Array;
       Headers    : AWS.Headers.List;
       Reply      : AWS.Response.Data;
       Reply_Json : JSON_Value;
       Choices    : JSON_Array;
       First      : JSON_Value;
-      Message    : JSON_Value;
+      Message    : JSON_Value := Create_Object;
 
    begin
       --  Build the messages array
@@ -42,7 +47,9 @@ package body Basic_Openai_Call is
       Set_Field (Request, "messages", Messages);
 
       --  Set HTTP headers
-      AWS.Headers.Set.Add (Headers, "Authorization", "Bearer " & Api_Key);
+      --  AWS.Headers.Set.Add (Headers, "Authorization", "Bearer " & Api_Key);
+      Message.Set_Field ("Authorization", "Bearer " & Api_Key);
+      Append (Messages, Message);
 
       --  Send the request
       Reply := AWS.Client.Post
@@ -59,6 +66,13 @@ package body Basic_Openai_Call is
       Message := Get (First, "message");
 
       Put_Line (Get (Message, "content"));
+
+   exception
+      when anError : others =>
+      Put_Line ("Chat_Completion error: " &
+      (Exception_Information (anError)));
+      raise;
+
    end Chat_Completion;
 
    function To_String (Data : Stream_Element_Array) return String is

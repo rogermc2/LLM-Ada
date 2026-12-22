@@ -12,3 +12,6 @@ executables = ["basic_llm_api"]
 
 [[depends-on]]
 gnatcoll = "^26.0.0"
+
+[[depends-on]]
+aws = "^21.0.0"
