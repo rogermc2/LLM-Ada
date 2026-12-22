@@ -6,7 +6,7 @@ project Chapter_2 is
    for Object_Dir use "obj/" & Chapter_2_Config.Build_Profile;
    for Create_Missing_Dirs use "True";
    for Exec_Dir use ".";
-   for Main use ("setup_environment.adb");
+   for Main use ("basic_llm_api.adb");
 
    package Compiler is
       for Default_Switches ("Ada") use Chapter_2_Config.Ada_Compiler_Switches;
