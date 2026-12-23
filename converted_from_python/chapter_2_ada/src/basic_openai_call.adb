@@ -13,9 +13,16 @@ package body Basic_Openai_Call is
 
    function To_String (Data : Stream_Element_Array) return String;
 
+   --  To verify the exact ID string that /v1/chat/completions
+   --  expects query Ollama's OpenAI-compatible models endpoint:
+   --   curl http://localhost:11434/v1/models
+
    procedure Chat_Completion is
       Api_Key : constant String :=
       Ada.Environment_Variables.Value ("OPENAI_API_KEY", "ollama");
+      Model_Name : constant String :=
+         Ada.Environment_Variables.Value
+         (Name    => "OPENAI_MODEL", Default => "llama3.2");
       System_Msg : constant JSON_Value := Create_Object;
       User_Msg   : constant JSON_Value := Create_Object;
       --  Messages   : constant JSON_Value := Create_Array;
@@ -42,7 +49,8 @@ package body Basic_Openai_Call is
       Append (Messages, User_Msg);
 
       --  Build the request body
-      Set_Field (Request, "model", Create ("gpt-5-mini"));
+      --  Set_Field (Request, "model", Create ("gpt-5-mini"));
+      Set_Field (Request, "model", Model_Name);
       Set_Field (Request, "messages", Messages);
 
       --  Set HTTP headers
@@ -51,24 +59,35 @@ package body Basic_Openai_Call is
       Message.Set_Field ("Authorization", "Bearer " & Api_Key);
       Append (Messages, Message);
 
-      Put_Line ("Chat_Completion sending message");
-
       --  Send the request
+      --  Point URL at local Ollama server
       Reply := AWS.Client.Post
-      (URL => "https://api.openai.com/v1/chat/completions",
+      (URL => "http://localhost:11434/v1/chat/completions",
          Data         => Write (Request, Compact => True),
          Content_Type => "application/json",
          Headers => Headers);
-      Put_Line ("Chat_Completion client respomded");
 
       --  Parse the response
       Reply_Json := Read (To_String (AWS.Response.Message_Body (Reply)));
 
+      if Has_Field (Reply_Json, "error") then
+         raise Program_Error
+         with "Ollama error: " & Write (Get (Reply_Json, "error"),
+          Compact => True);
+      end if;
+
+      if not Has_Field (Reply_Json, "choices") or else
+         Kind (Get (Reply_Json, "choices")) /= JSON_Array_Type
+      then
+         raise Program_Error
+         with "Unexpected reply JSON: " & Write (Reply_Json, Compact => True);
+      end if;
+
       Choices := Get (Reply_Json, "choices");
       First   := Get (Choices, 1);
       Message := Get (First, "message");
-
-      Put_Line (Get (Message, "content"));
+      Put_Line ("Received message content:");
+      Put_Line ("   " & Get (Message, "content"));
 
    exception
       when anError : others =>
