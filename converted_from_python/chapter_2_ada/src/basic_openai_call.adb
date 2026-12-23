@@ -15,12 +15,12 @@ package body Basic_Openai_Call is
 
    procedure Chat_Completion is
       Api_Key : constant String :=
-      Ada.Environment_Variables.Value ("OPENAI_API_KEY");
+      Ada.Environment_Variables.Value ("OPENAI_API_KEY", "ollama");
       System_Msg : constant JSON_Value := Create_Object;
       User_Msg   : constant JSON_Value := Create_Object;
       --  Messages   : constant JSON_Value := Create_Array;
       Request    : constant JSON_Value := Create_Object;
-      Payload  : constant JSON_Value := Create_Object;
+      --  Payload  : constant JSON_Value := Create_Object;
       Messages   : JSON_Array := Empty_Array;
       Headers    : AWS.Headers.List;
       Reply      : AWS.Response.Data;
@@ -38,7 +38,6 @@ package body Basic_Openai_Call is
       Set_Field (User_Msg, "role", Create ("user"));
       Set_Field (User_Msg, "content",
          Create ("What is the capital of France?"));
-
       Append (Messages, System_Msg);
       Append (Messages, User_Msg);
 
@@ -47,16 +46,20 @@ package body Basic_Openai_Call is
       Set_Field (Request, "messages", Messages);
 
       --  Set HTTP headers
-      --  AWS.Headers.Set.Add (Headers, "Authorization", "Bearer " & Api_Key);
+      --  AWS.Headers.Set.Add
+      --  (Headers, "Authorization", "Bearer " & Api_Key);
       Message.Set_Field ("Authorization", "Bearer " & Api_Key);
       Append (Messages, Message);
 
+      Put_Line ("Chat_Completion sending message");
+
       --  Send the request
       Reply := AWS.Client.Post
-      (URL          => "https://api.openai.com/v1/chat/completions",
+      (URL => "https://api.openai.com/v1/chat/completions",
          Data         => Write (Request, Compact => True),
          Content_Type => "application/json",
          Headers => Headers);
+      Put_Line ("Chat_Completion client respomded");
 
       --  Parse the response
       Reply_Json := Read (To_String (AWS.Response.Message_Body (Reply)));
