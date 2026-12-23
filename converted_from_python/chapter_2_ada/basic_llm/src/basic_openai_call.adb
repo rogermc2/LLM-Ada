@@ -10,6 +10,17 @@ with AWS.Response;
 with GNATCOLL.JSON; use GNATCOLL.JSON;
 
 package body Basic_Openai_Call is
+   --  Converted fro Python code:
+   --  from openai import OpenAI
+   --  client = OpenAI()
+   --  response = client.chat.completions.create(
+   --  model="gpt-5-mini",
+   --  messages=[
+   --  {"role": "system", "content": "You are a helpful assistant."},
+   --  {"role": "user", "content": "What is the capital of France?"}
+   --  ]
+   --  )
+   --  print(response.choices[0].message.content)
 
    function To_String (Data : Stream_Element_Array) return String;
 
@@ -25,9 +36,7 @@ package body Basic_Openai_Call is
          (Name    => "OPENAI_MODEL", Default => "llama3.2");
       System_Msg : constant JSON_Value := Create_Object;
       User_Msg   : constant JSON_Value := Create_Object;
-      --  Messages   : constant JSON_Value := Create_Array;
       Request    : constant JSON_Value := Create_Object;
-      --  Payload  : constant JSON_Value := Create_Object;
       Messages   : JSON_Array := Empty_Array;
       Headers    : AWS.Headers.List;
       Reply      : AWS.Response.Data;
@@ -38,10 +47,12 @@ package body Basic_Openai_Call is
 
    begin
       --  Build the messages array
+      --  {"role": "system", "content": "You are a helpful assistant."}
       Set_Field (System_Msg, "role", Create ("system"));
       Set_Field (System_Msg, "content",
          Create ("You are a helpful assistant."));
 
+      --  {"role": "user", "content": "What is the capital of France?"}
       Set_Field (User_Msg, "role", Create ("user"));
       Set_Field (User_Msg, "content",
          Create ("What is the capital of France?"));
@@ -76,6 +87,8 @@ package body Basic_Openai_Call is
           Compact => True);
       end if;
 
+      --  choices is a list is that you can request multiple responses with an
+      --  n parameter although typically only the first one is used.
       if not Has_Field (Reply_Json, "choices") or else
          Kind (Get (Reply_Json, "choices")) /= JSON_Array_Type
       then

@@ -1,0 +1,17 @@
+name = "basic_llm"
+description = "LLM API Basics"
+version = "0.1.0-dev"
+
+authors = ["Roger"]
+maintainers = ["Roger <rogermc@iinet.net.au>"]
+licenses = "MIT OR Apache-2.0 WITH LLVM-exception"
+website = ""
+tags = []
+
+executables = ["basic_llm_api"]
+
+[[depends-on]]
+gnatcoll = "^26.0.0"
+
+[[depends-on]]
+aws = "^21.0.0"
