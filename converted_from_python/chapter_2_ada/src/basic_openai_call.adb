@@ -56,7 +56,7 @@ package body Basic_Openai_Call is
       (URL          => "https://api.openai.com/v1/chat/completions",
          Data         => Write (Request, Compact => True),
          Content_Type => "application/json",
-         Headers      => Headers);
+         Headers => Headers);
 
       --  Parse the response
       Reply_Json := Read (To_String (AWS.Response.Message_Body (Reply)));
@@ -86,6 +86,11 @@ package body Basic_Openai_Call is
 
       return Result;
 
+   exception
+      when anError : others =>
+      Put_Line ("Basic_Openai_Call.To_String error: " &
+      (Exception_Information (anError)));
+      raise;
    end To_String;
 
 end Basic_Openai_Call;
