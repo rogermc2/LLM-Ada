@@ -10,7 +10,7 @@ with AWS.Response;
 with GNATCOLL.JSON; use GNATCOLL.JSON;
 
 package body Basic_Openai_Call is
-   --  Converted fro Python code:
+   --  Converted from Python code:
    --  from openai import OpenAI
    --  client = OpenAI()
    --  response = client.chat.completions.create(
@@ -30,10 +30,10 @@ package body Basic_Openai_Call is
 
    procedure Chat_Completion is
       Api_Key : constant String :=
-      Ada.Environment_Variables.Value ("OPENAI_API_KEY", "ollama");
+         Ada.Environment_Variables.Value ("OPENAI_API_KEY", "ollama");
       Model_Name : constant String :=
          Ada.Environment_Variables.Value
-         (Name    => "OPENAI_MODEL", Default => "llama3.2");
+         (Name => "OPENAI_MODEL", Default => "llama3.2");
       System_Msg : constant JSON_Value := Create_Object;
       User_Msg   : constant JSON_Value := Create_Object;
       Request    : constant JSON_Value := Create_Object;
