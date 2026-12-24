@@ -1,13 +1,15 @@
 
 with Ada.Environment_Variables;
 with Ada.Exceptions; use Ada.Exceptions;
-with Ada.Streams; use Ada.Streams;
+--  with Ada.Streams; use Ada.Streams;
 with Ada.Text_IO; use Ada.Text_IO;
 
 with AWS.Client;
 with AWS.Headers;
 with AWS.Response;
 with GNATCOLL.JSON; use GNATCOLL.JSON;
+
+with Common; use Common;
 
 package body Basic_Openai_Call is
    --  Converted from Python code:
@@ -21,8 +23,6 @@ package body Basic_Openai_Call is
    --  ]
    --  )
    --  print(response.choices[0].message.content)
-
-   function To_String (Data : Stream_Element_Array) return String;
 
    --  To verify the exact ID string that /v1/chat/completions
    --  expects query Ollama's OpenAI-compatible models endpoint:
@@ -109,23 +109,5 @@ package body Basic_Openai_Call is
       raise;
 
    end Chat_Completion;
-
-   function To_String (Data : Stream_Element_Array) return String is
-         Result : String (1 .. Data'Length);
-         J      : Natural := 0;
-   begin
-      for I in Data'Range loop
-         J := J + 1;
-         Result (J) := Character'Val (Data (I));
-      end loop;
-
-      return Result;
-
-   exception
-      when anError : others =>
-      Put_Line ("Basic_Openai_Call.To_String error: " &
-      (Exception_Information (anError)));
-      raise;
-   end To_String;
 
 end Basic_Openai_Call;
