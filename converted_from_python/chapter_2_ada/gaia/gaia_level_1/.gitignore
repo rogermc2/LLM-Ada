@@ -1,0 +1,7 @@
+obj/
+bin/
+alire/
+config/
+level_1
+*.DS_Store
+.env
