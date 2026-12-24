@@ -26,11 +26,10 @@ package body Gaia is
          end Release;
       end Semaphore;
 
-      --  Equivalent of PROVIDER_SEMAPHORES
-      Openai_Semaphore : Semaphore (30);
+      --  PROVIDER_SEMAPHORES
+      Openai_Semaphore    : Semaphore (30);
       Anthropic_Semaphore : Semaphore (10);
 
-      --  Equivalent of get_provider
       function Get_Provider (Model : String) return String is
          Prefix : constant String := "anthropic/";
       begin
@@ -45,8 +44,9 @@ package body Gaia is
       end Get_Provider;
 
    procedure Gaia_Translation is
-      Level1_Count : Natural := 0;   --  Placeholder for dataset length
-      Sample : Gaia_Output;
+      --  Placeholder for dataset length
+      Level1_Count : Natural := 0;
+      Sample       : Gaia_Output;
    begin
       --  Note: load_dataset ("gaia-benchmark/GAIA", ...)
       --  from  Hugging Face has no direct Ada equivalent.
