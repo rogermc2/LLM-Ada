@@ -1,7 +1,7 @@
 
 with Ada.Text_IO; use Ada.Text_IO;
 
-with Experiment;
+with Experiment; use Experiment;
 
 procedure Run_Experiment is
    Problems : Dict_Vectors.Vector;
@@ -10,7 +10,7 @@ procedure Run_Experiment is
 
 begin
    Put_Line ("Run_Experiment starting.");
-   Experiment.Run_Experiment (Problems, Models, Results);
+   Run_Experiment (Problems, Models, Results);
    Put_Line ("Run_Experiment finished.");
 
 end Run_Experiment;
