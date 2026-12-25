@@ -2,6 +2,6 @@ obj/
 bin/
 alire/
 config/
-level_1
+run_experiment
 *.DS_Store
 .env

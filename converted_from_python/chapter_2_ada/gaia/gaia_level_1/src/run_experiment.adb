@@ -1,0 +1,16 @@
+
+with Ada.Text_IO; use Ada.Text_IO;
+
+with Experiment;
+
+procedure Run_Experiment is
+   Problems : Dict_Vectors.Vector;
+   Models   : Model_Vectors.Vector;
+   Results  : Results_Maps.Map;
+
+begin
+   Put_Line ("Run_Experiment starting.");
+   Experiment.Run_Experiment (Problems, Models, Results);
+   Put_Line ("Run_Experiment finished.");
+
+end Run_Experiment;
