@@ -8,11 +8,14 @@ package body Experiment is
    package Problem_Vectors is new Ada.Containers.Vectors
       (Index_Type => Natural, Element_Type => Problem_Record);
 
+   function "=" (L, R : String) return Boolean is
+   begin
+      return R = L;
+   end "=";
+
    function "=" (L, R : Dict) return Boolean is
    begin
-      return R.Key_Type = L.Key_Type and then
-            R.Element = L.Element and then
-            R.Hash = L.Hash;
+      return R = L;
    end "=";
 
    --  Assumed to be provided elsewhere
@@ -22,8 +25,8 @@ package body Experiment is
 
    --  Equivalent of: async def
    --  run_experiment(problems, models) -> dict[str, list]
-   procedure Run_Experiment (Problems : Problem_Vectors.Vector;
-    Models   : Model_Vectors.Vector; Results  : out Result_Maps.Map) is
+   procedure Run_Experiment (Problems : Dict_Vectors.Vector;
+    Models : Model_Vectors.Vector; Results : out Results_Maps.Map) is
       Total : constant Natural :=
          Natural (Problems.Length) * Natural (Models.Length);
 

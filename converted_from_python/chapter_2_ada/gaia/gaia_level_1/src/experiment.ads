@@ -14,10 +14,12 @@ package Experiment is
       Hash            => Ada.Strings.Hash,
       Equivalent_Keys =>  "=");
    subtype Dict is String_Dicts.Map;
+   function "=" (L, R : String) return Boolean;
    function "=" (L, R : Dict) return Boolean;
 
    --  list[dict]
-   package Dict_Vectors is new Ada.Containers.Vectors (Positive, Dict);
+   package Dict_Vectors is new Ada.Containers.Vectors
+      (Index_Type => Positive, Element_Type => Dict);
 
    package Results_Maps is new Ada.Containers.Indefinite_Hashed_Maps
      (Key_Type        => String,
