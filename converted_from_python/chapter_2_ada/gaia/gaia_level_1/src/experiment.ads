@@ -35,16 +35,26 @@ package Experiment is
 
    --  Mirrors the Python dict returned by evaluate_gaia_single
    type Result_Record is record
-   Model  : Unbounded_String;
-   Answer : Unbounded_String;
+      Model  : Unbounded_String;
+      Answer : Unbounded_String;
    end record;
 
    package Result_Vectors is new Ada.Containers.Vectors
       (Index_Type => Natural, Element_Type => Result_Record);
 
-   procedure Run_Experiment
-     (Problems : Dict_Vectors.Vector;
-      Models   : Model_Vectors.Vector;
-      Results  : out Results_Maps.Map);
+   --  Mirrors the Python dict[str, ...] problem entries
+   type Problem_Record is record
+      Question : Unbounded_String;
+   end record;
+
+   package Problem_Vectors is new Ada.Containers.Vectors
+      (Index_Type => Natural, Element_Type => Problem_Record);
+
+   --  procedure Run_Experiment
+   --   (Problems : Dict_Vectors.Vector;
+   --    Models   : Model_Vectors.Vector;
+   --    Results  : out Results_Maps.Map);
+   procedure Run_Experiment (Problems : Problem_Vectors.Vector;
+   Models : Model_Vectors.Vector; Results : out Results_Maps.Map);
 
 end Experiment;

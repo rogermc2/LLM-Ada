@@ -1,12 +1,5 @@
 
 package body Experiment is
-   --  Mirrors the Python dict[str, ...] problem entries
-   type Problem_Record is record
-      Question : Unbounded_String;
-   end record;
-
-   package Problem_Vectors is new Ada.Containers.Vectors
-      (Index_Type => Natural, Element_Type => Problem_Record);
 
    function "=" (L, R : String) return Boolean is
    begin
@@ -25,7 +18,8 @@ package body Experiment is
 
    --  Equivalent of: async def
    --  run_experiment(problems, models) -> dict[str, list]
-   procedure Run_Experiment (Problems : Dict_Vectors.Vector;
+   --  procedure Run_Experiment (Problems : Dict_Vectors.Vector;
+   procedure Run_Experiment (Problems : Problem_Vectors.Vector;
     Models : Model_Vectors.Vector; Results : out Results_Maps.Map) is
       Total : constant Natural :=
          Natural (Problems.Length) * Natural (Models.Length);
@@ -74,14 +68,16 @@ package body Experiment is
       --  Initialize result map: one empty list per model
       Results.Clear;
       for M_Index in Models.First_Index .. Models.Last_Index loop
-         Results.Insert (Models (M_Index), Result_Vectors.Empty_Vector);
+         Results.Insert (Models (M_Index), Dict_Vectors.Empty_Vector);
+         --  Results.Insert (Models (M_Index), Result_Vectors.Empty_Vector);
       end loop;
 
       --  Group results by model
       for K in 1 .. Total loop
          declare
-            Key : constant Unbounded_String := All_Results (K).Model;
-            V   : Result_Vectors.Vector := Results.Element (Key);
+            Key : constant String := To_String (All_Results (K).Model);
+            Result : Dict_Vectors.Vector := Results.Element (Key);
+            V      : Result_Vectors.Vector := Result;
          begin
             V.Append (All_Results (K));
             Results.Replace (Key, V);
