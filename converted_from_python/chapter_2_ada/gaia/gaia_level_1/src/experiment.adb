@@ -1,4 +1,8 @@
 
+with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
+
+with GAIA_Support; use GAIA_Support;
+
 package body Experiment is
 
    function "=" (L, R : String) return Boolean is
@@ -13,8 +17,8 @@ package body Experiment is
 
    --  Assumed to be provided elsewhere
    --  (equivalent of the async evaluate_gaia_single)
-   function Evaluate_Gaia_Single (Problem : Problem_Record;
-      Model   : Unbounded_String) return Result_Record is abstract;
+   --  function Evaluate_Gaia_Single (Problem : Problem_Record;
+   --    Model   : Unbounded_String) return Result_Record is abstract;
 
    --  Equivalent of: async def
    --  run_experiment(problems, models) -> dict[str, list]

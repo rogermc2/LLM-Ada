@@ -3,7 +3,8 @@ with Ada.Containers.Indefinite_Hashed_Maps;
 with Ada.Containers.Indefinite_Vectors;
 with Ada.Containers.Vectors;
 with Ada.Strings.Hash;
-with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
+
+with Gaia_Types; use Gaia_Types;
 
 package Experiment is
 
@@ -33,27 +34,22 @@ package Experiment is
      (Index_Type   => Positive,
       Element_Type => String);
 
-   --  Mirrors the Python dict returned by evaluate_gaia_single
-   type Result_Record is record
-      Model  : Unbounded_String;
-      Answer : Unbounded_String;
-   end record;
-
-   package Result_Vectors is new Ada.Containers.Vectors
-      (Index_Type => Natural, Element_Type => Result_Record);
+   --  package Result_Vectors is new Ada.Containers.Vectors
+   --    (Index_Type => Natural, Element_Type => Result_Record);
 
    --  Mirrors the Python dict[str, ...] problem entries
-   type Problem_Record is record
-      Question : Unbounded_String;
-   end record;
+   --  type Problem_Record is record
+   --    Question : Unbounded_String;
+   --  end record;
 
-   package Problem_Vectors is new Ada.Containers.Vectors
-      (Index_Type => Natural, Element_Type => Problem_Record);
+   --  package Problem_Vectors is new Ada.Containers.Vectors
+   --    (Index_Type => Natural, Element_Type => Problem_Record);
 
    --  procedure Run_Experiment
    --   (Problems : Dict_Vectors.Vector;
    --    Models   : Model_Vectors.Vector;
    --    Results  : out Results_Maps.Map);
+
    procedure Run_Experiment (Problems : Problem_Vectors.Vector;
    Models : Model_Vectors.Vector; Results : out Results_Maps.Map);
 
