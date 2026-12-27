@@ -1,7 +1,8 @@
 
 with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 
-with GAIA_Support; use GAIA_Support;
+-- with GAIA_Support; use GAIA_Support;
+with Tasking; use Tasking;
 
 package body Experiment is
 
@@ -28,17 +29,18 @@ package body Experiment is
       Total : constant Natural :=
          Natural (Problems.Length) * Natural (Models.Length);
 
-      -- --  Each task plays the role of one coroutine (evaluate_gaia_single call)
-      -- task type Eval_Task is
+      --   Each task plays the role of one coroutine
+      --  (evaluate_gaia_single call)
+      --  task type Eval_Task is
       --       entry Start (P : Problem_Record; M : Unbounded_String);
       --       entry Get (R : out Result_Record);
-      -- end Eval_Task;
+      --  end Eval_Task;
 
-      -- task body Eval_Task is
+      --  task body Eval_Task is
       --    Cur_P : Problem_Record;
       --    Cur_M : Unbounded_String;
       --    Res   : Result_Record;
-      -- begin
+      --  begin
       --    accept Start (P : Problem_Record; M : Unbounded_String) do
       --       Cur_P := P;
       --       Cur_M := M;
@@ -50,20 +52,20 @@ package body Experiment is
       --       R := Res;
       --    end Get;
 
-      -- end Eval_Task;
+      --  end Eval_Task;
 
-      -- Jobs        : array (1 .. Total) of Eval_Task;
+      Jobs        : array (1 .. Total) of Eval_Task;
       All_Results : array (1 .. Total) of Result_Record;
-      -- Idx         : Natural := 0;
+      Idx         : Natural := 0;
    begin
-      -- --  Launch all tasks (problem outer loop, model inner loop)
-      -- for P_Index in Problems.First_Index .. Problems.Last_Index loop
-      --    for M_Index in Models.First_Index .. Models.Last_Index loop
-      --       Idx := Idx + 1;
-      --       Jobs (Idx).Start (Problems (P_Index),
-      --           To_Unbounded_String (Models (M_Index)));
-      --    end loop;
-      -- end loop;
+      --  Launch all tasks (problem outer loop, model inner loop)
+      for P_Index in Problems.First_Index .. Problems.Last_Index loop
+         for M_Index in Models.First_Index .. Models.Last_Index loop
+            Idx := Idx + 1;
+            Jobs (Idx).Start (Problems (P_Index),
+                     To_Unbounded_String (Models (M_Index)));
+         end loop;
+      end loop;
 
       --  Collect all results (equivalent of tqdm_asyncio.gather)
       for K in 1 .. Total loop

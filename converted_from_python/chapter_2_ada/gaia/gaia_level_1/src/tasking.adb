@@ -1,7 +1,27 @@
 
-with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
+with GAIA_Support; use GAIA_Support;
 
 package body Tasking is
+   --  Each task plays the role of one coroutine
+   --  (evaluate_gaia_single call)
+
+   task body Eval_Task is
+      Cur_P : Problem_Record;
+      Cur_M : Unbounded_String;
+      Res   : Result_Record;
+   begin
+      accept Start (P : Problem_Record; M : Unbounded_String) do
+         Cur_P := P;
+         Cur_M := M;
+      end Start;
+
+      Res := Evaluate_Gaia_Single (Cur_P, Cur_M);
+
+      accept Get (R : out Result_Record) do
+         R := Res;
+      end Get;
+
+   end Eval_Task;
 
    procedure Run_Tasks  (Problems : Problem_Vectors.Vector;
                          Models   : Model_Vectors.Vector) is
@@ -11,30 +31,7 @@ package body Tasking is
       Jobs  : array (1 .. Total) of Eval_Task;
       Idx   : Natural := 0;
    begin
-    --  Each task plays the role of one coroutine (evaluate_gaia_single call)
-      task type Eval_Task is
-            entry Start (P : Problem_Record; M : Unbounded_String);
-            entry Get (R : out Result_Record);
-      end Eval_Task;
-
-      task body Eval_Task is
-         Cur_P : Problem_Record;
-         Cur_M : Unbounded_String;
-         Res   : Result_Record;
-      begin
-         accept Start (P : Problem_Record; M : Unbounded_String) do
-            Cur_P := P;
-            Cur_M := M;
-         end Start;
-
-         Res := Evaluate_Gaia_Single (Cur_P, Cur_M);
-
-         accept Get (R : out Result_Record) do
-            R := Res;
-         end Get;
-
-      end Eval_Task;
-       --  Launch all tasks (problem outer loop, model inner loop)
+      --  Launch all tasks (problem outer loop, model inner loop)
       for P_Index in Problems.First_Index .. Problems.Last_Index loop
          for M_Index in Models.First_Index .. Models.Last_Index loop
             Idx := Idx + 1;
@@ -43,6 +40,6 @@ package body Tasking is
          end loop;
       end loop;
 
-   end Run_Iasks;
+   end Run_Tasks;
 
 end Tasking;
