@@ -1,7 +1,8 @@
 
+--  From Build_AI_Agent_From_Scratch Listing 2.16 Running the full experiment
+
 with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 
--- with GAIA_Support; use GAIA_Support;
 with Tasking; use Tasking;
 
 package body Experiment is
@@ -28,32 +29,6 @@ package body Experiment is
     Models : Model_Vectors.Vector; Results : out Results_Maps.Map) is
       Total : constant Natural :=
          Natural (Problems.Length) * Natural (Models.Length);
-
-      --   Each task plays the role of one coroutine
-      --  (evaluate_gaia_single call)
-      --  task type Eval_Task is
-      --       entry Start (P : Problem_Record; M : Unbounded_String);
-      --       entry Get (R : out Result_Record);
-      --  end Eval_Task;
-
-      --  task body Eval_Task is
-      --    Cur_P : Problem_Record;
-      --    Cur_M : Unbounded_String;
-      --    Res   : Result_Record;
-      --  begin
-      --    accept Start (P : Problem_Record; M : Unbounded_String) do
-      --       Cur_P := P;
-      --       Cur_M := M;
-      --    end Start;
-
-      --    Res := Evaluate_Gaia_Single (Cur_P, Cur_M);
-
-      --    accept Get (R : out Result_Record) do
-      --       R := Res;
-      --    end Get;
-
-      --  end Eval_Task;
-
       Jobs        : array (1 .. Total) of Eval_Task;
       All_Results : array (1 .. Total) of Result_Record;
       Idx         : Natural := 0;
