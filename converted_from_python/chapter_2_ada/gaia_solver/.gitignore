@@ -1,0 +1,7 @@
+obj/
+bin/
+alire/
+config/
+solver
+*.DS_Store
+.env
