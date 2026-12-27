@@ -60,7 +60,8 @@ package body Experiment is
       for P_Index in Problems.First_Index .. Problems.Last_Index loop
          for M_Index in Models.First_Index .. Models.Last_Index loop
             Idx := Idx + 1;
-            Jobs (Idx).Start (Problems (P_Index), To_Unbounded_String (Models (M_Index)));
+            Jobs (Idx).Start (Problems (P_Index),
+                To_Unbounded_String (Models (M_Index)));
          end loop;
       end loop;
 
@@ -72,7 +73,8 @@ package body Experiment is
       --  Initialize result map: one empty list per model
       Results.Clear;
       for M_Index in Models.First_Index .. Models.Last_Index loop
-         Results.Insert (Models (M_Index), Dict_Vectors.Empty_Vector);
+         Results.Insert (Models (M_Index), Result_Vectors.Empty_Vector);
+         --  Results.Insert (Models (M_Index), Dict_Vectors.Empty_Vector);
          --  Results.Insert (Models (M_Index), Result_Vectors.Empty_Vector);
       end loop;
 
@@ -80,7 +82,8 @@ package body Experiment is
       for K in 1 .. Total loop
          declare
             Key : constant String := To_String (All_Results (K).Model);
-            Result : Dict_Vectors.Vector := Results.Element (Key);
+            --  Result : Dict_Vectors.Vector := Results.Element (Key);
+            Result : Result_Vectors.Vector := Results.Element (Key);
             V      : Result_Vectors.Vector := Result;
          begin
             V.Append (All_Results (K));
