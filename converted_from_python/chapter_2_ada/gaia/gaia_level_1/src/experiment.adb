@@ -31,7 +31,7 @@ package body Experiment is
       --  Each task plays the role of one coroutine (evaluate_gaia_single call)
       task type Eval_Task is
             entry Start (P : Problem_Record; M : Unbounded_String);
-            entry Get   (R : out Result_Record);
+            entry Get (R : out Result_Record);
       end Eval_Task;
 
       task body Eval_Task is
@@ -49,10 +49,10 @@ package body Experiment is
          accept Get (R : out Result_Record) do
             R := Res;
          end Get;
+
       end Eval_Task;
 
-      Jobs : array (1 .. Total) of Eval_Task;
-
+      Jobs        : array (1 .. Total) of Eval_Task;
       All_Results : array (1 .. Total) of Result_Record;
       Idx         : Natural := 0;
    begin
@@ -60,7 +60,7 @@ package body Experiment is
       for P_Index in Problems.First_Index .. Problems.Last_Index loop
          for M_Index in Models.First_Index .. Models.Last_Index loop
             Idx := Idx + 1;
-            Jobs (Idx).Start (Problems (P_Index), Models (M_Index));
+            Jobs (Idx).Start (Problems (P_Index), To_Unbounded_String (Models (M_Index)));
          end loop;
       end loop;
 
