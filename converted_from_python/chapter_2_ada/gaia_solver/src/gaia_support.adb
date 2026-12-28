@@ -9,4 +9,10 @@ package body GAIA_Support is
 
    end Evaluate_Gaia_Single;
 
+
+   function Get_Provider (Model : Unbounded_String) return Unbounded_String is
+   begin
+      return To_Unbounded_String ("Get_Provider not yet coded");
+   end Get_Provider;
+
 end GAIA_Support;

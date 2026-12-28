@@ -46,7 +46,7 @@ package Core_Solver is
    Gaia_Prompt : constant String := "...";  --  supply the system prompt here
 
    --  External helpers assumed to exist elsewhere
-   function Get_Provider (Model : Unbounded_String) return Unbounded_String;
+   -- function Get_Provider (Model : Unbounded_String) return Unbounded_String;
 
    function Acompletion
      (Model        : Unbounded_String;

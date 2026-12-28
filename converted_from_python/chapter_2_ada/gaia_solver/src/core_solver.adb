@@ -1,6 +1,8 @@
 --  From Build_AI_Agent_From_Scratch
 --  Listing 2.13 Core problem-solving function
 
+with GAIA_Support; use GAIA_Support;
+
 package body Core_Solver is
 
    protected body Provider_Semaphore is
@@ -30,11 +32,9 @@ package body Core_Solver is
       begin
          declare
             Response : constant Completion_Response :=
-              Acompletion
-                (Model       => Model,
-                 System_Msg  => To_Unbounded_String (Gaia_Prompt),
-                 User_Msg    => Question,
-                 Num_Retries => 2);
+              Acompletion (Model => Model,
+              System_Msg => To_Unbounded_String (Gaia_Prompt),
+              User_Msg   => Question, Num_Retries => 2);
          begin
             if To_String (Response.Finish_Reason) = "refusal"
               or else not Response.Has_Content

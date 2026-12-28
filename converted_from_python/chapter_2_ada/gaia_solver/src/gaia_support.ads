@@ -7,5 +7,7 @@ package GAIA_Support is
 
    function Evaluate_Gaia_Single (Problem : Problem_Record;
          Model   : Unbounded_String) return Result_Record;
+   function Get_Provider (Model : Unbounded_String) return Unbounded_String;
+
 
 end GAIA_Support;
