@@ -1,4 +1,7 @@
 
+with Ada.Strings.Fixed; use Ada.Strings.Fixed;
+with Ada.Strings.Maps.Constants; use Ada.Strings.Maps.Constants;
+
 package body GAIA_Support is
 
    function Evaluate_Gaia_Single (Problem : Problem_Record;
@@ -10,8 +13,10 @@ package body GAIA_Support is
    end Evaluate_Gaia_Single;
 
    function Get_Provider (Model : Unbounded_String) return Unbounded_String is
+      Pos : constant Natural :=
+         Index (Source => To_String (Model), Set => Letter_Set);
    begin
-      if Unbounded_Slice (Model, 1, 10) = "anthropic/" then
+      if Unbounded_Slice (Model, Pos, Pos + 9) = "anthropic/" then
          return To_Unbounded_String ("anthropic");
       else
          return To_Unbounded_String ("openai");
