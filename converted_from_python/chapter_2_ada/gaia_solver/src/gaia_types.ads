@@ -4,6 +4,13 @@ with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 
 package Gaia_Types is
 
+   type Request_Config is record
+      Endpoint : Unbounded_String;
+      API_Key  : Unbounded_String;
+      Model    : Unbounded_String;
+      Prompt   : Unbounded_String;
+   end record;
+
    --  Equivalent of the pydantic BaseModel GaiaOutput
    type Gaia_Output is record
       Is_Solvable : Boolean := False;
