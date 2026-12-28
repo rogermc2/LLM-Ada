@@ -9,7 +9,7 @@ with Ada.Strings.Unbounded.Hash;
 
 with Gaia_Types; use Gaia_Types;
 
-package Solver is
+package Core_Solver is
 
    --  Structured output (GaiaOutput)
    type Gaia_Output is record
@@ -60,4 +60,4 @@ package Solver is
      (Model    : Unbounded_String;
       Question : Unbounded_String) return Gaia_Output;
 
-end Solver;
+end Core_Solver;

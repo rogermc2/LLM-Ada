@@ -1,63 +1,15 @@
---  From Build_AI_Agent_From_Scratch
---  Listing 2.13 Core problem-solving function
 
-package body Solver is
+with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
+with Ada.Text_IO; use Ada.Text_IO;
 
-   protected body Provider_Semaphore is
+with Core_Solver;
 
-      entry Acquire when Available > 0 is
-      begin
-         Available := Available - 1;
-      end Acquire;
-
-      procedure Release is
-      begin
-         Available := Available + 1;
-      end Release;
-
-   end Provider_Semaphore;
-
-   function Solve_Problem
-     (Model    : Unbounded_String;
-      Question : Unbounded_String) return Gaia_Output
-   is
-      Provider : constant Unbounded_String := Get_Provider (Model);
-      Sem      : constant Provider_Semaphore_Access :=
-                   Semaphore_Maps.Element (Provider_Semaphores, Provider);
-      Result   : Gaia_Output;
-   begin
-      Sem.Acquire;
-      begin
-         declare
-            Response : constant Completion_Response :=
-              Acompletion
-                (Model       => Model,
-                 System_Msg  => To_Unbounded_String (Gaia_Prompt),
-                 User_Msg    => Question,
-                 Num_Retries => 2);
-         begin
-            if To_String (Response.Finish_Reason) = "refusal"
-              or else not Response.Has_Content
-            then
-               Result :=
-                 (Is_Solvable       => False,
-                  Unsolvable_Reason =>
-                    To_Unbounded_String
-                      ("Model refused to answer (finish_reason: "
-                       & To_String (Response.Finish_Reason) & ")"),
-                  Final_Answer      => Null_Unbounded_String);
-            else
-               Result := Parse_Gaia_Output (Response.Content);
-            end if;
-         end;
-      exception
-         when others =>
-            Sem.Release;
-            raise;
-      end;
-      Sem.Release;
-      return Result;
-
-   end Solve_Problem;
+procedure Solver is
+    Model    : Unbounded_String;
+    Question : Unbounded_String;
+    Result   : Core_Solver.Gaia_Output;
+begin
+    Put_Line ("Solver starting.");
+    Result := Core_Solver.Solve_Problem (Model, Question);
 
 end Solver;
