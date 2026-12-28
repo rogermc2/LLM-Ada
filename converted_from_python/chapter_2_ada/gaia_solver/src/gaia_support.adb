@@ -9,10 +9,14 @@ package body GAIA_Support is
 
    end Evaluate_Gaia_Single;
 
-
    function Get_Provider (Model : Unbounded_String) return Unbounded_String is
    begin
-      return To_Unbounded_String ("Get_Provider not yet coded");
+      if Unbounded_Slice (Model, 1, 10) = "anthropic/" then
+         return To_Unbounded_String ("anthropic");
+      else
+         return To_Unbounded_String ("openai");
+      end if;
+
    end Get_Provider;
 
 end GAIA_Support;
