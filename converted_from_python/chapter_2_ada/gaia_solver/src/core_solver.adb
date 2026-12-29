@@ -10,21 +10,21 @@ package body Core_Solver is
       return String is
       Choice_Count : constant Natural := 2;
       Msgs         : Chat_Message_Array (1 .. 2);
-      Future       : Completion_Future;
+      Future_State : Completion_Future;
       Resp         : Model_Response (Choice_Count);
    begin
       Msgs (1) := Make_Message (Role => "user", Content => Prompt);
-      Future := Acompletion (Model => To_String (theModel), Messages => Msgs);
+      Future_State := Acompletion (To_String (theModel), Msgs);
       --  Future := Acompletion (Model => "gpt-5-mini", Messages => Msgs);
-      Resp   := Await (Future);
-      Free (Future);
+      Resp := Await (Future_State);
+      Free (Future_State);
 
-      return To_String (Resp.Choices.First_Element.Message.Content);
+      return To_String (Resp.Choices (1).Message.Content);
 
    exception
       when others =>
-         if Future /= null then
-            Free (Future);
+         if Is_Done (Future_State) then
+            Free (Future_State);
          end if;
          raise;
 
@@ -59,11 +59,11 @@ package body Core_Solver is
       Sem          : constant Provider_Semaphore_Access :=
                         Semaphore_Maps.Element (Provider_Semaphores, Provider);
       Message_1    : constant Chat_Message :=
-       (User, To_Unbounded_String (Gaia_Prompt),
-        To_Unbounded_String ("System_Msg"));
-      --  Message_2    : constant LLM_Light_Async.Chat_Message :=
-      --  (User, Question, To_Unbounded_String ("User_Msg"));
-      theMessages  : Message_Vectors.Vector;
+       (To_Unbounded_String ("system"), To_Unbounded_String (Gaia_Prompt));
+      Message_2    : constant Chat_Message :=
+         (To_Unbounded_String ("user"), Question);
+      theMessages  :  constant Message_Array (1 .. 2) :=
+         (Message_1, Message_2);
       Result       : Gaia_Output;
    begin
       theMessages.Append (Message_1);
