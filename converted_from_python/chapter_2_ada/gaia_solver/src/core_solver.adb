@@ -2,17 +2,17 @@
 --  Listing 2.13 Core problem-solving function
 
 with GAIA_Support; use GAIA_Support;
-with LLM_Light_Async; use LLM_Light_Async;
+with LLM_Light.Async; use LLM_Light.Async;
 
 package body Core_Solver is
 
    function Get_Response (theModel : Unbounded_String; Prompt : String)
       return String is
-      Msgs   : Message_Vectors.Vector;
+      Msgs   : Chat_Message_Array (1 .. 2);
       Future : Completion_Future_Access;
       Resp   : Model_Response;
    begin
-      Msgs.Append (User_Message (Prompt));
+      Msgs (1) := Make_Message (Role => "user", Content => Prompt);
       Future := Acompletion (Model => To_String (theModel), Messages => Msgs);
       --  Future := Acompletion (Model => "gpt-5-mini", Messages => Msgs);
       Resp   := Await (Future.all);
@@ -57,7 +57,7 @@ package body Core_Solver is
       Provider     : constant Unbounded_String := Get_Provider (theModel);
       Sem          : constant Provider_Semaphore_Access :=
                         Semaphore_Maps.Element (Provider_Semaphores, Provider);
-      Message_1    : constant LLM_Light_Async.Chat_Message :=
+      Message_1    : constant Chat_Message :=
        (User, To_Unbounded_String (Gaia_Prompt),
         To_Unbounded_String ("System_Msg"));
       --  Message_2    : constant LLM_Light_Async.Chat_Message :=
