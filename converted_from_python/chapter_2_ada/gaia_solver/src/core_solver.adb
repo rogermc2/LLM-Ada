@@ -2,12 +2,41 @@
 --  Listing 2.13 Core problem-solving function
 
 with GAIA_Support; use GAIA_Support;
-with LLM_Light.Async; use LLM_Light.Async;
+with LLM_Light_Async; use LLM_Light_Async;
 
 package body Core_Solver is
 
-   protected body Provider_Semaphore is
+   function Get_Response (theModel : Unbounded_String; Prompt : String)
+      return String is
+      Msgs   : Message_Vectors.Vector;
+      Future : Completion_Future_Access;
+      Resp   : Model_Response;
+   begin
+      Msgs.Append (User_Message (Prompt));
+      Future := Acompletion (Model => To_String (theModel), Messages => Msgs);
+      --  Future := Acompletion (Model => "gpt-5-mini", Messages => Msgs);
+      Resp   := Await (Future.all);
+      Free (Future);
 
+      return To_String (Resp.Choices.First_Element.Message.Content);
+
+   exception
+      when others =>
+         if Future /= null then
+            Free (Future);
+         end if;
+         raise;
+
+   end Get_Response;
+
+   function Parse_Gaia_Output (Json : Unbounded_String) return Gaia_Output is
+      Result : Gaia_Output;
+   begin
+      return Result;
+
+   end Parse_Gaia_Output;
+
+   protected body Provider_Semaphore is
       entry Acquire when Available > 0 is
       begin
          Available := Available - 1;
@@ -21,23 +50,26 @@ package body Core_Solver is
    end Provider_Semaphore;
 
    function Solve_Problem
-     (Model    : Unbounded_String;
+     (theModel : Unbounded_String;
       Question : Unbounded_String) return Gaia_Output
    is
-      Provider : constant Unbounded_String := Get_Provider (Model);
-      Sem      : constant Provider_Semaphore_Access :=
-                   Semaphore_Maps.Element (Provider_Semaphores, Provider);
-      Result   : Gaia_Output;
+      Model_String : constant String := To_String (theModel);
+      Provider     : constant Unbounded_String := Get_Provider (theModel);
+      Sem          : constant Provider_Semaphore_Access :=
+                        Semaphore_Maps.Element (Provider_Semaphores, Provider);
+      theMessages  : constant Unbounded_String :=
+         To_Unbounded_String (Gaia_Prompt) & Question;
+      Result       : Gaia_Output;
    begin
       Sem.Acquire;
       begin
          declare
-            Response : Acompletion (Model => Model,
-            Messages => To_Unbounded_String (Gaia_Prompt) & Question,
-            Num_Retries => 2);
-            -- System_Msg => To_Unbounded_String (Gaia_Prompt),
-            -- User_Msg   => Question, Num_Retries => 2);
+            Response : Completion_Future_Access;
+            --  System_Msg => To_Unbounded_String (Gaia_Prompt),
+            --  User_Msg   => Question, Num_Retries => 2);
          begin
+            Response := Acompletion (Model => Model_String,
+               Messages => theMessages, Num_Retries => 2);
             if To_String (Response.Finish_Reason) = "refusal"
               or else not Response.Has_Content
             then
@@ -52,12 +84,14 @@ package body Core_Solver is
                Result := Parse_Gaia_Output (Response.Content);
             end if;
          end;
+
       exception
          when others =>
             Sem.Release;
             raise;
       end;
       Sem.Release;
+
       return Result;
 
    end Solve_Problem;

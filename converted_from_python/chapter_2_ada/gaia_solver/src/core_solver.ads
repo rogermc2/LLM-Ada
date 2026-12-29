@@ -54,7 +54,7 @@ package Core_Solver is
    function Parse_Gaia_Output (Json : Unbounded_String) return Gaia_Output;
 
    function Solve_Problem
-     (Model    : Unbounded_String;
+     (theModel : Unbounded_String;
       Question : Unbounded_String) return Gaia_Output;
 
 end Core_Solver;
