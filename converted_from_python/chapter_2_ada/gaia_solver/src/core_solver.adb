@@ -57,10 +57,16 @@ package body Core_Solver is
       Provider     : constant Unbounded_String := Get_Provider (theModel);
       Sem          : constant Provider_Semaphore_Access :=
                         Semaphore_Maps.Element (Provider_Semaphores, Provider);
-      theMessages  : constant Unbounded_String :=
-         To_Unbounded_String (Gaia_Prompt) & Question;
+      Message_1    : constant LLM_Light_Async.Chat_Message :=
+       (User, To_Unbounded_String (Gaia_Prompt),
+        To_Unbounded_String ("System_Msg"));
+      --  Message_2    : constant LLM_Light_Async.Chat_Message :=
+      --  (User, Question, To_Unbounded_String ("User_Msg"));
+      theMessages  : Message_Vectors.Vector;
       Result       : Gaia_Output;
    begin
+      theMessages.Append (Message_1);
+      theMessages.Append (User_Message (To_String (Question)));
       Sem.Acquire;
       begin
          declare

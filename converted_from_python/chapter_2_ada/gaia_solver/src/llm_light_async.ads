@@ -39,12 +39,11 @@ package LLM_Light_Async is
       Choices : Choice_Vectors.Vector;
    end record;
 
-   --  Convenience constructor for [{"role": "user", "content": Prompt}].
-   function User_Message (Content : String) return Chat_Message;
-
    type Completion_Future is tagged limited private;
    type Completion_Future_Access is access all Completion_Future;
 
+   --  Convenience constructor for [{"role": "user", "content": Prompt}].
+   function User_Message (Content : String) return Chat_Message;
    function Acompletion
      (Model             : String;
       Messages          : Message_Vectors.Vector;
