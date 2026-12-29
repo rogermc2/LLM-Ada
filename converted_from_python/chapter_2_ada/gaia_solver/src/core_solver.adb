@@ -2,6 +2,7 @@
 --  Listing 2.13 Core problem-solving function
 
 with GAIA_Support; use GAIA_Support;
+with LLM_Light.Async; use LLM_Light.Async;
 
 package body Core_Solver is
 
@@ -31,16 +32,11 @@ package body Core_Solver is
       Sem.Acquire;
       begin
          declare
-         Endpoint : Unbounded_String;
-         API_Key  : Unbounded_String;
-         Model    : Unbounded_String;
-         Prompt   : Unbounded_String;
-            Config : constant Request_Config := (Endpoint, API_Key, Model, Prompt);
-            Response : constant Completion_Response :=
-              Acompletion (Config);
-            --   Acompletion (Model => Model,
-            --   System_Msg => To_Unbounded_String (Gaia_Prompt),
-            --   User_Msg   => Question, Num_Retries => 2);
+            Response : Acompletion (Model => Model,
+            Messages => To_Unbounded_String (Gaia_Prompt) & Question,
+            Num_Retries => 2);
+            -- System_Msg => To_Unbounded_String (Gaia_Prompt),
+            -- User_Msg   => Question, Num_Retries => 2);
          begin
             if To_String (Response.Finish_Reason) = "refusal"
               or else not Response.Has_Content
