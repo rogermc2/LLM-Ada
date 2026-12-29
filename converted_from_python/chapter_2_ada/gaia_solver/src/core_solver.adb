@@ -16,7 +16,7 @@ package body Core_Solver is
       Msgs (1) := Make_Message (Role => "user", Content => Prompt);
       Future := Acompletion (Model => To_String (theModel), Messages => Msgs);
       --  Future := Acompletion (Model => "gpt-5-mini", Messages => Msgs);
-      Resp   := Await (Future.all);
+      Resp   := Await (Future);
       Free (Future);
 
       return To_String (Resp.Choices.First_Element.Message.Content);
@@ -71,13 +71,13 @@ package body Core_Solver is
       Sem.Acquire;
       begin
          declare
-            Response : Completion_Future_Access;
+            Response : Completion_Future;
             --  System_Msg => To_Unbounded_String (Gaia_Prompt),
             --  User_Msg   => Question, Num_Retries => 2);
          begin
             Response := Acompletion (Model => Model_String,
                Messages => theMessages, Num_Retries => 2);
-            if To_String (Response.Finish_Reason) = "refusal"
+            if To_String (Response) = "refusal"
               or else not Response.Has_Content
             then
                Result :=
