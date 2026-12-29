@@ -62,12 +62,10 @@ package body Core_Solver is
        (To_Unbounded_String ("system"), To_Unbounded_String (Gaia_Prompt));
       Message_2    : constant Chat_Message :=
          (To_Unbounded_String ("user"), Question);
-      theMessages  :  constant Message_Array (1 .. 2) :=
+      theMessages  :  constant Chat_Message_Array (1 .. 2) :=
          (Message_1, Message_2);
       Result       : Gaia_Output;
    begin
-      theMessages.Append (Message_1);
-      theMessages.Append (User_Message (To_String (Question)));
       Sem.Acquire;
       begin
          declare
