@@ -8,9 +8,10 @@ package body Core_Solver is
 
    function Get_Response (theModel : Unbounded_String; Prompt : String)
       return String is
-      Msgs   : Chat_Message_Array (1 .. 2);
-      Future : Completion_Future_Access;
-      Resp   : Model_Response;
+      Choice_Count : constant Natural := 2;
+      Msgs         : Chat_Message_Array (1 .. 2);
+      Future       : Completion_Future;
+      Resp         : Model_Response (Choice_Count);
    begin
       Msgs (1) := Make_Message (Role => "user", Content => Prompt);
       Future := Acompletion (Model => To_String (theModel), Messages => Msgs);
