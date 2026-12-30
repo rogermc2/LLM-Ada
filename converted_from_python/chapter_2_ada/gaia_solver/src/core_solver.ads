@@ -6,8 +6,6 @@ with Ada.Containers.Hashed_Maps;
 with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 with Ada.Strings.Unbounded.Hash;
 
-with LLM_Light; use LLM_Light;
-
 package Core_Solver is
 
    --  Structured output (GaiaOutput)

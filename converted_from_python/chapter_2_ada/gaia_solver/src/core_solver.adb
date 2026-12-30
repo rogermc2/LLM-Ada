@@ -2,15 +2,17 @@
 --  Listing 2.13 Core problem-solving function
 
 with GAIA_Support; use GAIA_Support;
+with LLM_Light.Async; use LLM_Light.Async;
 
 package body Core_Solver is
 
    function Get_Response (theModel : Unbounded_String; Prompt : String)
       return String is
-      Choice_Count : constant Natural := 2;
+      --  Choice_Count : constant Natural := 2;
       Msgs         : Chat_Message_Array (1 .. 2);
       Future_State : Completion_Future;
-      Resp         : Model_Response (Choice_Count);
+      Resp         : Model_Response;
+      --  Resp         : Model_Response (Choice_Count);
    begin
       Msgs (1) := Make_Message (Role => "user", Content => Prompt);
       Future_State := Acompletion (To_String (theModel), Msgs);
@@ -18,7 +20,7 @@ package body Core_Solver is
       Resp := Await (Future_State);
       Free (Future_State);
 
-      return To_String (Resp.Choices (1).Message.Content);
+      return To_String (Resp.Choices.First_Element.Message.Content);
 
    exception
       when others =>

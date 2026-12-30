@@ -1,14 +1,14 @@
+
 with Ada.Directories;
 with Ada.Environment_Variables;
 with Ada.Exceptions;
 with Ada.Streams.Stream_IO;
 with Ada.Unchecked_Deallocation;
+
 with GNAT.OS_Lib;
-with GNATCOLL.JSON;
+with GNATCOLL.JSON; use GNATCOLL.JSON;
 
 package body LLM_Light.Async is
-
-   use GNATCOLL.JSON;
 
    type Response_Access is access Model_Response;
 
@@ -171,8 +171,8 @@ package body LLM_Light.Async is
       declare
          Arr   : constant JSON_Array := Root.Get ("choices");
          Count : constant Natural    := Length (Arr);
-         Res   : constant Response_Access :=
-           new Model_Response (Choice_Count => Count);
+         Res   : constant Response_Access := new Model_Response;
+         --   new Model_Response (Choice_Count => Count);
       begin
          if Root.Has_Field ("model") then
             Res.Model := To_Unbounded_String (String'(Root.Get ("model")));
@@ -370,15 +370,43 @@ package body LLM_Light.Async is
       end if;
    end Free;
 
+   function Parse_Response (Raw_JSON : String) return Model_Response is
+      Result : Model_Response;
+      Parsed : constant Read_Result := Read (Raw_JSON);
+      Root   : JSON_Value;
+      --  Arr    : JSON_Array;
+   begin
+      if Parsed.Success then
+      --    return Result;
+      --  end if;
+         Root := Parsed.Value;
+         --  if Root.Kind /= JSON_Object_Type and then
+         if Root.Kind = JSON_Object_Type and then
+         --    return Result;
+         --  end if;
+         --  if
+            Has_Field (Root, "id") and then
+               Get (Root, "id").Kind = JSON_String_Type
+         then
+            --  Result.Id := To_Unbounded_String (String'(Get (Root, "id")));
+               Result.Id := Get (Root, "id");
+         end if;
+      end if;
+
+      return Result;
+
+   end Parse_Response;
+
    function Read_Reply (Job : in out Completion_Future)
       return Unbounded_String is
+      use Ada.Containers;
       Message  : Unbounded_String;
    begin
       declare
-         Response : Model_Response := Await (Job);
+         Response : constant Model_Response := Await (Job);
       begin
-         if Response.Choices'Length > 0 then
-            Message := Response.Choices (1).Message.Content;
+         if Response.Choices.Length > 0 then
+            Message := Response.Choices.First_Element.Message.Content;
          else
             Message := To_Unbounded_String ("No choices returned.");
          end if;
@@ -391,7 +419,7 @@ package body LLM_Light.Async is
    exception
       when others => Free (Job);
          raise;
-         
+
    end Read_Reply;
 
 end LLM_Light.Async;

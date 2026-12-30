@@ -2,8 +2,9 @@
 with Ada.Directories;
 with Ada.Strings.Fixed; use Ada.Strings.Fixed;
 with Ada.Strings.Maps.Constants; use Ada.Strings.Maps.Constants;
-with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 with Ada.Text_IO; use Ada.Text_IO;
+
+with LLM_Light.Async; use LLM_Light.Async;
 
 package body GAIA_Support is
 
@@ -34,7 +35,7 @@ package body GAIA_Support is
       end if;
    end Delete_If_Exists;
 
-   function Parse_Response (Raw_JSON : String) return Model_Response is
+   function Parse_Response (Raw_JSON : String) return       Model_Response is
       Root     : constant JSON_Value := Read (Raw_JSON);
       Result   : Model_Response;
       Choices  : JSON_Array;
@@ -90,7 +91,7 @@ package body GAIA_Support is
                Msg_V := Entry_V.Get ("message");
                if Msg_V.Has_Field ("role") then
                   Parsed_C.Message.Role :=
-                    String_To_Role (String'(Msg_V.Get ("role")));
+                    To_Unbounded_String (String'(Msg_V.Get ("role")));
                end if;
                if Msg_V.Has_Field ("content")
                  and then Msg_V.Get ("content").Kind = JSON_String_Type
