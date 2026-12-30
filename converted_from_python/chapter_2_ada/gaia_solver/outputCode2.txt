@@ -1,0 +1,86 @@
+with Ada.Text_IO; use Ada.Text_IO;
+with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
+with LiteLLM; -- dependency: user must provide/port this package
+
+procedure Main is
+
+   type Prompt_Array is array (Positive range <>) of Unbounded_String;
+   type Response_Array is array (Positive range <>) of LiteLLM.Response_Type;
+
+   -- Equivalent of one coroutine created by acompletion(...) inside run_batch.
+   task type Completion_Job is
+      entry Start (P : Unbounded_String);
+      entry Result (R : out LiteLLM.Response_Type);
+   end Completion_Job;
+
+   task body Completion_Job is
+      Prompt_Text : Unbounded_String;
+      Reply       : LiteLLM.Response_Type;
+   begin
+      accept Start (P : Unbounded_String) do
+         Prompt_Text := P;
+      end Start;
+      Reply := LiteLLM.Acompletion
+        (Model    => "gpt-5-mini",
+         Messages => (1 => (Role    => To_Unbounded_String ("user"),
+                            Content => Prompt_Text)));
+      accept Result (R : out LiteLLM.Response_Type) do
+         R := Reply;
+      end Result;
+   end Completion_Job;
+
+   -- async def stream_reply(prompt_text)
+   procedure Stream_Reply (Prompt_Text : Unbounded_String) is
+      Stream_Obj : LiteLLM.Stream_Handle :=
+        LiteLLM.Acompletion_Stream
+          (Model    => "gpt-5-mini",
+           Messages => (1 => (Role    => To_Unbounded_String ("user"),
+                              Content => Prompt_Text)));
+      Item : LiteLLM.Stream_Item;
+   begin
+      -- async for item in stream_obj:
+      loop
+         Item := LiteLLM.Next (Stream_Obj);
+         exit when not Item.Valid;
+         -- print(item.choices[0].delta.content or "", end="")
+         Put (To_String (Item.Choices (1).Delta.Content));
+      end loop;
+   end Stream_Reply;
+
+   -- async def run_batch(prompts)
+   procedure Run_Batch (Prompts : Prompt_Array; Results : out Response_Array) is
+      Jobs : array (Prompts'Range) of Completion_Job;
+   begin
+      -- jobs = [acompletion(...) for p in prompts]
+      for I in Prompts'Range loop
+         Jobs (I).Start (Prompts (I));
+      end loop;
+      -- return await asyncio.gather(*jobs)
+      for I in Prompts'Range loop
+         Jobs (I).Result (Results (I));
+      end loop;
+   end Run_Batch;
+
+   -- async def main()  (run via asyncio.run(main()))
+begin
+   declare
+      Messages : constant LiteLLM.Message_Array :=
+        (1 => (Role    => To_Unbounded_String ("user"),
+               Content => To_Unbounded_String ("Hello, how are you?")));
+      Response : constant LiteLLM.Response_Type :=
+        LiteLLM.Acompletion (Model => "gpt-5-mini", Messages => Messages);
+   begin
+      Put_Line (To_String (Response.Choices (1).Message.Content));
+   end;
+
+   -- The trailing text in the input is not Python. It is pseudo-Ada that calls
+   -- undefined operations (Acompletion, Is_Done, Await, Free) and is kept here
+   -- verbatim as comments so the program still compiles:
+   --
+   -- Req  := Acompletion (Model => "gpt-5-mini", Messages => Msg_List);
+   -- while not Is_Done (Req) loop
+   --    delay 0.05;
+   -- end loop;
+   -- Resp := Await (Req);
+   -- Free (Req);
+end Main;
