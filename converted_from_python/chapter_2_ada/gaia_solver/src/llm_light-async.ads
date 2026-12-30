@@ -21,7 +21,8 @@ package LLM_Light.Async is
       Choices : Choice_Array (1 .. Choice_Count);
    end record;
 
-   type Completion_Future is limited private;
+   type Completion_Future is private;
+   -- type Completion_Future is limited private;
 
    function Make_Message
      (Role    : String;
@@ -36,6 +37,8 @@ package LLM_Light.Async is
    function Is_Done (Item : Completion_Future) return Boolean;
    function Await (Item : in out Completion_Future) return Model_Response;
    procedure Free (Item : in out Completion_Future);
+   function Read_Reply (Job : in out Completion_Future)
+      return Unbounded_String;
 
 private
 

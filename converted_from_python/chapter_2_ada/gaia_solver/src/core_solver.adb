@@ -2,7 +2,6 @@
 --  Listing 2.13 Core problem-solving function
 
 with GAIA_Support; use GAIA_Support;
-with LLM_Light.Async; use LLM_Light.Async;
 
 package body Core_Solver is
 
@@ -74,19 +73,17 @@ package body Core_Solver is
             --  User_Msg   => Question, Num_Retries => 2);
          begin
             Response := Acompletion (Model => Model_String,
-               Messages => theMessages, Num_Retries => 2);
-            if To_String (Response) = "refusal"
-              or else not Response.Has_Content
-            then
-               Result :=
-                 (Is_Solvable       => False,
-                  Unsolvable_Reason =>
-                    To_Unbounded_String
-                      ("Model refused to answer (finish_reason: "
-                       & To_String (Response.Finish_Reason) & ")"),
-                  Final_Answer      => Null_Unbounded_String);
+               Messages => theMessages);
+
+            --  if To_String (Response) = "refusal"
+            --   or else not Response.Has_Content
+            if not Is_Done (Response) then
+               Result := (Is_Solvable => False,
+               Unsolvable_Reason =>
+                  To_Unbounded_String ("Model refused to answer"),
+                  Final_Answer  => Null_Unbounded_String);
             else
-               Result := Parse_Gaia_Output (Response.Content);
+               Result := Parse_Gaia_Output (Read_Reply (Response));
             end if;
          end;
 

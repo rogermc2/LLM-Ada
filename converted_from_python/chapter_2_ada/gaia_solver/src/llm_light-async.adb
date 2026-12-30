@@ -186,7 +186,8 @@ package body LLM_Light.Async is
                Msg  : JSON_Value;
             begin
                if Item.Has_Field ("index") then
-                  Res.Choices (I).Index := Natural (Integer'(Item.Get ("index")));
+                  Res.Choices (I).Index :=
+                     Natural (Integer'(Item.Get ("index")));
                else
                   Res.Choices (I).Index := I - 1;
                end if;
@@ -212,90 +213,96 @@ package body LLM_Light.Async is
    end Parse_Response;
 
    task body Worker_Task is
-      Curl_Path : GNAT.OS_Lib.String_Access :=
-        GNAT.OS_Lib.Locate_Exec_On_Path ("curl");
-      Req_FD    : GNAT.OS_Lib.File_Descriptor;
-      Req_Name  : GNAT.OS_Lib.Temp_File_Name;
-      Resp_FD   : GNAT.OS_Lib.File_Descriptor;
-      Resp_Name : GNAT.OS_Lib.Temp_File_Name;
+      use GNAT.OS_Lib;
+      Curl_Path : GNAT.OS_Lib.String_Access := Locate_Exec_On_Path ("curl");
+      Req_FD    : File_Descriptor;
+      Req_Name  : Temp_File_Name;
+      Resp_FD   : File_Descriptor;
+      Resp_Name : Temp_File_Name;
    begin
       if Curl_Path = null then
          State.Box.Store_Failure ("curl executable not found on PATH");
-         return;
-      end if;
+      --    return;
+      --  end if;
 
-      if not Ada.Environment_Variables.Exists ("OPENAI_API_KEY") then
+      elsif not Ada.Environment_Variables.Exists ("OPENAI_API_KEY") then
          GNAT.OS_Lib.Free (Curl_Path);
          State.Box.Store_Failure ("OPENAI_API_KEY is not set");
-         return;
-      end if;
+      --    return;
+      --  end if;
 
-      GNAT.OS_Lib.Create_Temp_File (Req_FD, Req_Name);
-      GNAT.OS_Lib.Close (Req_FD);
-      GNAT.OS_Lib.Create_Temp_File (Resp_FD, Resp_Name);
-      GNAT.OS_Lib.Close (Resp_FD);
-
-      declare
-         Req_File  : constant String := Req_Name (Req_Name'First .. Req_Name'Last - 1);
-         Resp_File : constant String := Resp_Name (Resp_Name'First .. Resp_Name'Last - 1);
-         API_Key   : constant String := Ada.Environment_Variables.Value ("OPENAI_API_KEY");
-         Payload   : constant String :=
-           Build_Payload (To_String (State.Model), State.Messages.all);
-         Success   : Boolean := False;
-      begin
-         Write_File (Req_File, Payload);
-
-         for Attempt in 0 .. State.Max_Retries loop
-            declare
-               Args : GNAT.OS_Lib.Argument_List :=
-                 (1 => new String'("-sS"),
-                  2 => new String'("-X"),
-                  3 => new String'("POST"),
-                  4 => new String'(To_String (State.Endpoint)),
-                  5 => new String'("-H"),
-                  6 => new String'("Content-Type: application/json"),
-                  7 => new String'("-H"),
-                  8 => new String'("Authorization: Bearer " & API_Key),
-                  9 => new String'("--data-binary"),
-                  10 => new String'("@" & Req_File),
-                  11 => new String'("-o"),
-                  12 => new String'(Resp_File));
-            begin
-               GNAT.OS_Lib.Spawn (Curl_Path.all, Args, Success);
-               for A of Args loop
-                  GNAT.OS_Lib.Free (A);
-               end loop;
-            end;
-
-            exit when Success;
-            if Attempt < State.Max_Retries then
-               delay 0.5 * Duration (Attempt + 1);
-            end if;
-         end loop;
-
-         if not Success then
-            Safe_Delete (Req_File);
-            Safe_Delete (Resp_File);
-            GNAT.OS_Lib.Free (Curl_Path);
-            State.Box.Store_Failure ("curl request failed after retries");
-            return;
-         end if;
+      else
+         Create_Temp_File (Req_FD, Req_Name);
+         Close (Req_FD);
+         Create_Temp_File (Resp_FD, Resp_Name);
+         Close (Resp_FD);
 
          declare
-            Raw : constant String := Read_File (Resp_File);
-            Res : constant Response_Access :=
-              Parse_Response (Raw, To_String (State.Model));
+            Req_File  : constant String :=
+               Req_Name (Req_Name'First .. Req_Name'Last - 1);
+            Resp_File : constant String :=
+               Resp_Name (Resp_Name'First .. Resp_Name'Last - 1);
+            API_Key   : constant String :=
+               Ada.Environment_Variables.Value ("OPENAI_API_KEY");
+            Payload   : constant String :=
+            Build_Payload (To_String (State.Model), State.Messages.all);
+            Success   : Boolean := False;
          begin
-            Safe_Delete (Req_File);
-            Safe_Delete (Resp_File);
-            GNAT.OS_Lib.Free (Curl_Path);
-            State.Box.Store_Success (Res);
+            Write_File (Req_File, Payload);
+
+            for Attempt in 0 .. State.Max_Retries loop
+               declare
+                  Args : GNAT.OS_Lib.Argument_List :=
+                  (1 => new String'("-sS"),
+                     2 => new String'("-X"),
+                     3 => new String'("POST"),
+                     4 => new String'(To_String (State.Endpoint)),
+                     5 => new String'("-H"),
+                     6 => new String'("Content-Type: application/json"),
+                     7 => new String'("-H"),
+                     8 => new String'("Authorization: Bearer " & API_Key),
+                     9 => new String'("--data-binary"),
+                     10 => new String'("@" & Req_File),
+                     11 => new String'("-o"),
+                     12 => new String'(Resp_File));
+               begin
+                  GNAT.OS_Lib.Spawn (Curl_Path.all, Args, Success);
+                  for A of Args loop
+                     GNAT.OS_Lib.Free (A);
+                  end loop;
+               end;
+
+               exit when Success;
+               if Attempt < State.Max_Retries then
+                  delay 0.5 * Duration (Attempt + 1);
+               end if;
+            end loop;
+
+            if not Success then
+               Safe_Delete (Req_File);
+               Safe_Delete (Resp_File);
+               GNAT.OS_Lib.Free (Curl_Path);
+               State.Box.Store_Failure ("curl request failed after retries");
+            else
+               declare
+                  Raw : constant String := Read_File (Resp_File);
+                  Res : constant Response_Access :=
+                  Parse_Response (Raw, To_String (State.Model));
+               begin
+                  Safe_Delete (Req_File);
+                  Safe_Delete (Resp_File);
+                  GNAT.OS_Lib.Free (Curl_Path);
+                  State.Box.Store_Success (Res);
+               end;
+            end if;
          end;
-      end;
+      end if;
+
    exception
       when E : others =>
          GNAT.OS_Lib.Free (Curl_Path);
          State.Box.Store_Failure (Ada.Exceptions.Exception_Information (E));
+
    end Worker_Task;
 
    function Make_Message
@@ -334,7 +341,8 @@ package body LLM_Light.Async is
       Ok  : Boolean;
    begin
       if Item.State = null then
-         raise Program_Error with "Completion_Future is empty or already freed";
+         raise Program_Error with
+            "Completion_Future is empty or already freed";
       end if;
 
       Item.State.Box.Wait_Ready (Res, Err, Ok);
@@ -361,5 +369,29 @@ package body LLM_Light.Async is
          Free_State (Item.State);
       end if;
    end Free;
+
+   function Read_Reply (Job : in out Completion_Future)
+      return Unbounded_String is
+      Message  : Unbounded_String;
+   begin
+      declare
+         Response : Model_Response := Await (Job);
+      begin
+         if Response.Choices'Length > 0 then
+            Message := Response.Choices (1).Message.Content;
+         else
+            Message := To_Unbounded_String ("No choices returned.");
+         end if;
+      end;
+
+      Free (Job);
+
+      return Message;
+
+   exception
+      when others => Free (Job);
+         raise;
+         
+   end Read_Reply;
 
 end LLM_Light.Async;

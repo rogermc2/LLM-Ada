@@ -2,12 +2,11 @@
 --  From Build_AI_Agent_From_Scratch
 --  Listing 2.13 Core problem-solving function
 
-with Ada.Text_IO; use Ada.Text_IO;
 with Ada.Containers.Hashed_Maps;
 with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 with Ada.Strings.Unbounded.Hash;
 
-with Gaia_Types; use Gaia_Types;
+with LLM_Light; use LLM_Light;
 
 package Core_Solver is
 
@@ -50,9 +49,9 @@ package Core_Solver is
    --  return Unbounded_String;
    --  function Acompletion (Model, System_Msg, User_Msg : Unbounded_String;
    --    Num_Retries  : Natural := 2) return Completion_Response;
-
+   function Get_Response
+      (theModel : Unbounded_String; Prompt : String) return String;
    function Parse_Gaia_Output (Json : Unbounded_String) return Gaia_Output;
-
    function Solve_Problem
      (theModel : Unbounded_String;
       Question : Unbounded_String) return Gaia_Output;

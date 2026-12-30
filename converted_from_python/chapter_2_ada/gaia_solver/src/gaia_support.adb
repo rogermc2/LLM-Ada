@@ -114,7 +114,6 @@ package body GAIA_Support is
 
    end Parse_Response;
 
-
    function Read_File (Path : String) return String is
       File   : Ada.Text_IO.File_Type;
       Buffer : Unbounded_String;
