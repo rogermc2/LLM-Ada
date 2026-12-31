@@ -1,0 +1,7 @@
+obj/
+bin/
+alire/
+config/
+load_problems
+*.DS_Store
+.env

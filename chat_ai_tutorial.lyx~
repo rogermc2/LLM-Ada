@@ -366,62 +366,28 @@ Http.Post (Endpoint,
 if Response.Get_Status = 200 then
 \end_layout
 
+\begin_deeper
 \begin_layout LyX-Code
 declare
 \end_layout
 
+\begin_deeper
 \begin_layout LyX-Code
-Raw_Body :
- constant String := Response.Get_Body;
-\end_layout
-
-\begin_layout LyX-Code
-Parser :
- AI_Parsers.Parser := AI_Parsers.Create (Raw_Body);
-\end_layout
-
-\begin_layout LyX-Code
-Root :
- constant AI_JSON.JSON_Value := Parser.Parse;
-\end_layout
-
-\begin_layout LyX-Code
-Choices :
- constant AI_JSON.JSON_Array := Root.Get ("choices").As_Array;
-\end_layout
-
-\begin_layout LyX-Code
-First :
- constant AI_JSON.JSON_Value := Choices.Get (1);
-\end_layout
-
-\begin_layout LyX-Code
-Message :
- constant AI_JSON.JSON_Value := First.Get ("message");
-\end_layout
-
-\begin_layout LyX-Code
-Content :
- constant String := Message.Get ("content").As_String;
-\end_layout
-
-\begin_layout LyX-Code
-begin
-\end_layout
-
-\begin_layout LyX-Code
-Ada.Text_IO.Put_Line ("Agent Reply:
+åa.Text_IO.Put_Line ("Agent Reply:
  " & Content);
 \end_layout
 
+\end_deeper
 \begin_layout LyX-Code
 end;
 \end_layout
 
+\end_deeper
 \begin_layout LyX-Code
 else
 \end_layout
 
+\begin_deeper
 \begin_layout LyX-Code
 Ada.Text_IO.Put_Line ("HTTP Error:" & Integer'Image (Response.Get_Status));
 \end_layout
@@ -430,6 +396,7 @@ Ada.Text_IO.Put_Line ("HTTP Error:" & Integer'Image (Response.Get_Status));
 Ada.Text_IO.Put_Line (Response.Get_Body);
 \end_layout
 
+\end_deeper
 \begin_layout LyX-Code
 end if;
 \end_layout
@@ -526,6 +493,7 @@ procedure Send_Response (JSON_Text :
 begin
 \end_layout
 
+\begin_deeper
 \begin_layout LyX-Code
 -- MCP stdio transport requires single-line JSON followed by a newline
 \end_layout
@@ -582,6 +550,7 @@ begin
 if Method = "initialize" then
 \end_layout
 
+\begin_deeper
 \begin_layout LyX-Code
 declare
 \end_layout
@@ -619,10 +588,13 @@ Send_Response
 end;
 \end_layout
 
+\end_deeper
+\end_deeper
 \begin_layout LyX-Code
 elsif Method = "tools/list" then
 \end_layout
 
+\begin_deeper
 \begin_layout LyX-Code
 declare
 \end_layout
@@ -660,14 +632,17 @@ Send_Response
 end;
 \end_layout
 
+\end_deeper
 \begin_layout LyX-Code
 elsif Method = "tools/call" then
 \end_layout
 
+\begin_deeper
 \begin_layout LyX-Code
 declare
 \end_layout
 
+\begin_deeper
 \begin_layout LyX-Code
 ID :
  constant String := Long_Integer'Image (Req.Get ("id").As_Integer);
@@ -691,10 +666,12 @@ Result_Str :
  constant String := "Processed " & Integer'Image (Data'Length) & " bytes in Ada";
 \end_layout
 
+\end_deeper
 \begin_layout LyX-Code
 begin
 \end_layout
 
+\begin_deeper
 \begin_layout LyX-Code
 Send_Response
 \end_layout
@@ -707,10 +684,12 @@ Send_Response
 """result"":{""content"":[{""type"":""text"",""text"":""" & Result_Str & """}]}}");
 \end_layout
 
+\end_deeper
 \begin_layout LyX-Code
 end;
 \end_layout
 
+\end_deeper
 \begin_layout LyX-Code
 end if;
 \end_layout
@@ -1049,10 +1028,6 @@ for Default_Switches ("Ada") use
 \begin_layout LyX-Code
 ("-L/opt/homebrew/opt/curl/lib",
  "-lcurl");
-\end_layout
-
-\begin_layout LyX-Code
--- Use "-L/usr/local/opt/curl/lib" if on an Intel Mac
 \end_layout
 
 \begin_layout LyX-Code
