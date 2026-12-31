@@ -9,7 +9,7 @@ project Basic_LLM is
    for Main use ("basic_llm_api.adb");
 
    package Compiler is
-      for Default_Switches ("Ada") use Basic_LLM_Config.Ada_Compiler_Switches;
+      for Default_Switches ("Ada") use ("-gnatX") & Basic_LLM_Config.Ada_Compiler_Switches;
    end Compiler;
 
    package Binder is

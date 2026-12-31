@@ -1,11 +1,11 @@
 
 with Ada.Environment_Variables;
 with Ada.Exceptions; use Ada.Exceptions;
---  with Ada.Streams; use Ada.Streams;
 with Ada.Text_IO; use Ada.Text_IO;
 
 with AWS.Client;
 with AWS.Headers;
+with AWS.Messages;
 with AWS.Response;
 with GNATCOLL.JSON; use GNATCOLL.JSON;
 
@@ -40,12 +40,14 @@ package body Basic_Openai_Call is
       Messages   : JSON_Array := Empty_Array;
       Headers    : AWS.Headers.List;
       Reply      : AWS.Response.Data;
+      Status     : AWS.Messages.Status_Code;
       Reply_Json : JSON_Value;
       Choices    : JSON_Array;
       First      : JSON_Value;
       Message    : JSON_Value := Create_Object;
 
    begin
+      Put_Line ("Chat_Completion entered");
       --  Build the messages array
       --  {"role": "system", "content": "You are a helpful assistant."}
       Set_Field (System_Msg, "role", Create ("system"));
@@ -74,12 +76,22 @@ package body Basic_Openai_Call is
       --  Point URL at local Ollama server
       Reply := AWS.Client.Post
       (URL => "http://localhost:11434/v1/chat/completions",
-         Data         => Write (Request, Compact => True),
+         Data  => Write (Request, Compact => True),
          Content_Type => "application/json",
          Headers => Headers);
 
-      --  Parse the response
+      Put_Line ("Chat_Completion Reply set");
+      Status := Reply.Status_Code;
+      case Status is
+         when AWS.Messages.S400 => Put_Line ("Chat_Completion Status: " & 
+         AWS.Messages.Status_Code'Image (Status) &  " (Client _error)");
+         when others => null;
+      end case;
+      -- Put_Line ("Chat_Completion Status: " & 
+      --    AWS.Messages.Status_Code'Image (Status));
+      --  Parse the response using GNATColl_JSON
       Reply_Json := Read (To_String (AWS.Response.Message_Body (Reply)));
+      Put_Line ("Chat_Completion Reply_Json set");
 
       if Has_Field (Reply_Json, "error") then
          raise Program_Error
@@ -96,6 +108,7 @@ package body Basic_Openai_Call is
          with "Unexpected reply JSON: " & Write (Reply_Json, Compact => True);
       end if;
 
+      Put_Line ("Chat_Completion setting choices");
       Choices := Get (Reply_Json, "choices");
       First   := Get (Choices, 1);
       Message := Get (First, "message");
