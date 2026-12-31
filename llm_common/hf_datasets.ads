@@ -1,7 +1,7 @@
 
 with Ada.Containers.Vectors;
 with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
-with GNATCOLL.JSON;         use GNATCOLL.JSON;
+with GNATCOLL.JSON; use GNATCOLL.JSON;
 
 package HF_Datasets is
 

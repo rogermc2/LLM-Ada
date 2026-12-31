@@ -1,9 +1,13 @@
+
 with Ada.Directories;
 with Ada.Environment_Variables;
 with Ada.Streams.Stream_IO;
 with Ada.Strings;
 with Ada.Strings.Fixed;
+with Ada.Text_IO;
+
 with GNAT.OS_Lib;
+with GNAT.Strings;
 
 package body HF_Datasets is
 
@@ -64,6 +68,7 @@ package body HF_Datasets is
          end if;
          Free (Buffer);
          raise;
+
    end Read_File;
 
    function Load_Dataset
@@ -84,7 +89,7 @@ package body HF_Datasets is
          & "&offset="  & Image (Offset)
          & "&length="  & Image (Slice_Len);
 
-      Curl_Path : String_Access := Locate_Exec_On_Path ("curl");
+      Curl_Path : GNAT.Strings.String_Access := Locate_Exec_On_Path ("curl");
       Temp_FD   : File_Descriptor;
       Temp_Name : Temp_File_Name;
       Success   : Boolean := False;
@@ -177,6 +182,12 @@ package body HF_Datasets is
       end;
 
       return Result;
+
+   exception
+      when others =>
+         Ada.Text_IO.Put_Line ("Load_Dataset failed");
+         raise;
+         return Result;
 
    end Load_Dataset;
 

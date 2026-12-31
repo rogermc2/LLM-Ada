@@ -4,14 +4,19 @@ with Ada.Text_IO; use Ada.Text_IO;
 
 with Gaia_Types; use Gaia_Types;
 with HF_Datasets;
+with Setup; use Setup;
 
 procedure Load_Problems is
-   Level1_Problems : constant HF_Datasets.Dataset :=
-      HF_Datasets.Load_Dataset ("gaia-benchmark/GAIA", "2023_level1",
-         Split => "validation");
-      Level1_Count  : Natural := Natural (Level1_Problems.Rows.Length);
+   Level1_Problems : HF_Datasets.Dataset;
+      Level1_Count  : Natural;
 begin
    Put_Line ("Load_Problems starting.");
+   Setup_Environment;
+
+   Level1_Problems :=
+      HF_Datasets.Load_Dataset ("gaia-benchmark/GAIA", "2023_level1",
+         Split => "validation");
+      Level1_Count := Natural (Level1_Problems.Rows.Length);
    Put_Line ("Number of Level 1 problems: " & Integer'Image (Level1_Count));
 
 end Load_Problems;
