@@ -58,7 +58,7 @@ package body Setup is
       Found := Found and then Kind (Toml) = Ordinary_File;
       if Found then
          Found := Exists (Agents);
-         Found := Found and Kind (Agents) = Directory;
+         Found := Found and then Kind (Agents) = Directory;
       end if;
 
       return Found;
@@ -131,8 +131,9 @@ package body Setup is
       --  with no Ada equivalent; they are omitted
       --  (Ada code is compiled, not reloaded).
    begin
-      Load_Dotenv ("/System/Volumes/Data/llm_projects/ai-agent-from-scratch/Ada/llm_common/.env");
-      --  Load_Dotenv (Compose (PROJECT_ROOT, ".env"));
+      --  Load_Dotenv ("/System/Volumes/Data/llm_projects/
+      --  ai-agent-from-scratch/Ada/llm_common/.env");
+      Load_Dotenv (Compose (PROJECT_ROOT, ".env"));
 
    end Setup_Environment;
 

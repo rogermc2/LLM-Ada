@@ -2,7 +2,6 @@
 --  From Build_AI_Agent_From_Scratch Listing 2.10 Loading GAIA level-1 problems
 with Ada.Text_IO; use Ada.Text_IO;
 
-with Gaia_Types; use Gaia_Types;
 with HF_Datasets;
 with Setup; use Setup;
 
