@@ -100,6 +100,8 @@ package body HF_Datasets is
       if Curl_Path = null then
          raise Dataset_Error with "curl not found on PATH";
       end if;
+   
+      Ada.Text_IO.Put_Line ("HF_TOKEN present: " & Boolean'Image (Has_Token));
 
       Create_Temp_File (Temp_FD, Temp_Name);
       Close (Temp_FD);
@@ -128,6 +130,8 @@ package body HF_Datasets is
          if Has_Token then
             Spawn (Curl_Path.all, Args_With_Auth, Success);
          else
+            Ada.Text_IO.Put_Line ("Load_Dataset Has_Token: " &
+             Boolean'Image (Has_Token));
             Spawn (Curl_Path.all, Args_No_Auth, Success);
          end if;
 

@@ -72,49 +72,48 @@ package body Setup is
       use Ada.Strings.Fixed;
       File : File_Type;
    begin
-      if not Exists (Path) then
+      if Exists (Path) then
+         Open (File, In_File, Path);
+         while not End_Of_File (File) loop
+            declare
+               Line   : constant String :=
+                  Trim (Get_Line (File), Ada.Strings.Both);
+               Eq_Pos : Natural;
+            begin
+               if Line'Length > 0 and then Line (Line'First) /= '#' then
+                  Eq_Pos := Index (Line, "=");
+                  if Eq_Pos > 0 then
+                     declare
+                        Key : constant String :=
+                           Trim (Line (Line'First .. Eq_Pos - 1),
+                           Ada.Strings.Both);
+                        Raw : constant String :=
+                        Trim (Line (Eq_Pos + 1 .. Line'Last),
+                           Ada.Strings.Both);
+                        Val : constant String :=
+                        (if Raw'Length >= 2
+                           and then
+                              (Raw (Raw'First) = '"' or else
+                              Raw (Raw'First) = ''')
+                           and then Raw (Raw'Last) = Raw (Raw'First)
+                           then Raw (Raw'First + 1 .. Raw'Last - 1)
+                           else Raw);
+                     begin
+                        if Key'Length > 0 and then
+                         not Ada.Environment_Variables.Exists (Key)
+                        then
+                           Ada.Environment_Variables.Set (Key, Val);
+                        end if;
+                     end;
+                  end if;
+               end if;
+            end;
+         end loop;
+         Close (File);
+      else
          Put_Line ("Load_Dotenv path " & Path &
             " doesn't exist.");
-         return;
       end if;
-
-      Open (File, In_File, Path);
-      while not End_Of_File (File) loop
-         declare
-            Line   : constant String :=
-               Trim (Get_Line (File), Ada.Strings.Both);
-            Eq_Pos : Natural;
-         begin
-            if Line'Length > 0 and then Line (Line'First) /= '#' then
-               Eq_Pos := Index (Line, "=");
-               if Eq_Pos > 0 then
-                  declare
-                     Key : constant String :=
-                        Trim (Line (Line'First .. Eq_Pos - 1),
-                        Ada.Strings.Both);
-                     Raw : constant String :=
-                     Trim (Line (Eq_Pos + 1 .. Line'Last),
-                        Ada.Strings.Both);
-                     Val : constant String :=
-                     (if Raw'Length >= 2
-                        and then
-                           (Raw (Raw'First) = '"' or else
-                           Raw (Raw'First) = ''')
-                        and then Raw (Raw'Last) = Raw (Raw'First)
-                        then Raw (Raw'First + 1 .. Raw'Last - 1)
-                        else Raw);
-                  begin
-                     if Key'Length > 0
-                     and then not Ada.Environment_Variables.Exists (Key)
-                     then
-                        Ada.Environment_Variables.Set (Key, Val);
-                     end if;
-                  end;
-               end if;
-            end if;
-         end;
-      end loop;
-      Close (File);
 
    exception
       when anError : others =>
@@ -126,13 +125,7 @@ package body Setup is
 
    procedure Setup_Environment is
       PROJECT_ROOT : constant String := Find_Project_Root;
-
-      --  Note: %load_ext autoreload / %autoreload 2 are IPython/Jupyter magics
-      --  with no Ada equivalent; they are omitted
-      --  (Ada code is compiled, not reloaded).
    begin
-      --  Load_Dotenv ("/System/Volumes/Data/llm_projects/
-      --  ai-agent-from-scratch/Ada/llm_common/.env");
       Load_Dotenv (Compose (PROJECT_ROOT, ".env"));
 
    end Setup_Environment;
