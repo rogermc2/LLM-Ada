@@ -114,6 +114,7 @@ package body Setup is
          Put_Line ("Load_Dotenv path " & Path &
             " doesn't exist.");
       end if;
+      Put_Line ("Load_Dotenv path " & Path);
 
    exception
       when anError : others =>
@@ -126,7 +127,20 @@ package body Setup is
    procedure Setup_Environment is
       PROJECT_ROOT : constant String := Find_Project_Root;
    begin
+<<<<<<< Updated upstream
       Load_Dotenv (Compose (PROJECT_ROOT, ".env"));
+||||||| Stash base
+      Load_Dotenv ("/System/Volumes/Data/llm_projects/ai-agent-from-scratch/Ada/llm_common/.env");
+      --  Load_Dotenv (Compose (PROJECT_ROOT, ".env"));
+=======
+      Load_Dotenv (Compose (PROJECT_ROOT, ".env"));
+
+   exception
+      when anError : others =>
+      Put_Line ("Setup_Environment error: " &
+      (Exception_Information (anError)));
+      raise;
+>>>>>>> Stashed changes
 
    end Setup_Environment;
 

@@ -2,6 +2,6 @@ obj/
 bin/
 alire/
 config/
-setup_environment
+basic_llm_api
 *.DS_Store
 .env
