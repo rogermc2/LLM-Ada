@@ -5,7 +5,7 @@ with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 with Ada.Text_IO; use Ada.Text_IO;
 
---  with GNAT.OS_Lib;
+with GNAT.OS_Lib;
 
 --  with AWS.Client;
 --  with AWS.Headers;
@@ -17,7 +17,7 @@ with GNATCOLL.JSON; use GNATCOLL.JSON;
 
 package body Basic_Openai_Call is
 
-   type Argument_List is array (Positive range <>) of access String;
+   --  type Argument_List is array (Positive range <>) of String;
 
    --  Build_Body builds the JSON request body equivalent to the Python
    --  "model" and "messages" arguments.
@@ -105,25 +105,28 @@ package body Basic_Openai_Call is
       Body_Txt : constant String := Build_Body;
       Key      : Unbounded_String;
       Arg_1    : aliased String := "-sS";
-      Arg_2 : aliased String := "https://api.openai.com/v1/chat/completions";
+      Arg_2 : aliased String :=
+      "https://api.openai.com/v1/chat/completions";
       Arg_3    : aliased String := "-H";
-      Arg_4    : aliased String := "Content-Type: application/json";
+      Arg_4    : aliased String :=
+      "Content-Type: application/json";
       Arg_5    : aliased String := "-H";
-      Arg_6    : aliased String := "Authorization: Bearer " & To_String (Key);
+      Arg_6    : aliased String :=
+      "Authorization: Bearer " & To_String (Key);
       Arg_7    : aliased String := "-d";
       Arg_8    : aliased String := "@" & Request_File;
-      Args : Argument_List (1 .. 8) :=
-         [1 => Arg_1'Unchecked_Access,
-         2 => Arg_2'Unchecked_Access,
-         3 => Arg_3'Unchecked_Access,
-         4 => Arg_4'Unchecked_Access,
-         5 => Arg_5'Unchecked_Access,
-         6 => Arg_6'Unchecked_Access,
-         7 => Arg_7'Unchecked_Access,
-         8 => Arg_8'Unchecked_Access];
-      Req_File : Ada.Text_IO.File_Type;
-      Ok       : Boolean;
-      Rc       : Integer;
+      Arg_List : GNAT.OS_Lib.Argument_List (1 .. 8) :=
+      [1 => Arg_1'Unchecked_Access,
+      2 => Arg_2'Unchecked_Access,
+      3 => Arg_3'Unchecked_Access,
+      4 => Arg_4'Unchecked_Access,
+      5 => Arg_5'Unchecked_Access,
+      6 => Arg_6'Unchecked_Access,
+      7 => Arg_7'Unchecked_Access,
+      8 => Arg_8'Unchecked_Access];
+      Req_File    : Ada.Text_IO.File_Type;
+      OK          : Boolean;
+      Result_Code : Integer;
    begin
       --  Equivalent of OpenAI(): the API key is read from the environment.
       if not Ada.Environment_Variables.Exists (Key_Name) then
@@ -140,34 +143,52 @@ package body Basic_Openai_Call is
 
       --  client.chat.completions.create(...): performed by curl
       --  against the OpenAI endpoint.);
-
-      Spawn (Program_Name => "curl",
-            Args         => Args,
-            Output_File_Name => Response_File,
-            Success      => Ok,
-            Return_Code  => Rc,
+      GNAT.OS_Lib.Spawn (Program_Name => "curl",
+            Args         => Arg_List,
+            Output_File  => Response_File,
+            Success      => OK,
+            Return_Code  => Result_Code,
             Err_To_Out   => True);
 
-      for A of Args loop
-         Free (A);
+      for A of Arg_List loop
+         GNAT.OS_Lib.Free (A);
       end loop;
 
-      if not Ok or else Rc /= 0 then
+      if not OK or else Result_Code /= 0 then
          raise Program_Error with "HTTP request failed (curl return code"
-          & Integer'Image (Rc) & ")";
+          & Integer'Image (Result_Code) & ")";
       end if;
 
-   declare
-      Resp : constant Read_Result := Read_File (Response_File);
-      --  Resp : constant String := Read_File (Response_File);
-   begin
-      if Ada.Strings.Fixed.Index (Resp, """error""") > 0 then
-         raise Program_Error with "API returned an error: " & Resp;
-      end if;
+      declare
+         Resp : constant Read_Result := Read_File (Response_File);
+      begin
+         if not Resp.Success then
+            raise Program_Error with "Invalid JSON response: " &
+               Format_Parsing_Error (Resp.Error);
+         end if;
 
-      --  print(response.choices[0].message.content)
-      Ada.Text_IO.Put_Line (Extract_Content (Resp));
-   end;
+         if Kind (Resp.Value) = JSON_Object_Type and then
+          Has_Field (Resp.Value, "error")
+         then
+            raise Program_Error with
+               "API returned an error: " & Write (Resp.Value);
+         end if;
+
+         if Has_Field (Resp.Value, "choices") and then
+            Kind (Get (Resp.Value, "choices")) = JSON_Array_Type
+         then
+            --  print(response.choices[0].message.content)
+            declare
+               Choices : constant JSON_Array := Get (Resp.Value, "choices");
+               First   : constant JSON_Value := Get (Choices, 1);
+               Message : constant JSON_Value := Get (First, "message");
+               Content : constant String     := Get (Message, "content");
+            begin
+               Ada.Text_IO.Put_Line (Content);
+            end;
+         end if;
+      end;
+
    exception
       when anError : others =>
          Put_Line ("Openai_Call error: " & (Exception_Information (anError)));
@@ -175,18 +196,18 @@ package body Basic_Openai_Call is
 
    end Openai_Call;
 
-   function Read_File (Name : String) return String is
-      File   : Ada.Text_IO.File_Type;
-      Result : Unbounded_String := Null_Unbounded_String;
-   begin
-      Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Name);
-      while not Ada.Text_IO.End_Of_File (File) loop
-         Append (Result, Ada.Text_IO.Get_Line (File));
-         Append (Result, ASCII.LF);
-      end loop;
-      Ada.Text_IO.Close (File);
-      return To_String (Result);
+   --  function Read_File (Name : String) return String is
+   --    File   : Ada.Text_IO.File_Type;
+   --    Result : Unbounded_String := Null_Unbounded_String;
+   --   begin
+   --    Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Name);
+   --    while not Ada.Text_IO.End_Of_File (File) loop
+   --       Append (Result, Ada.Text_IO.Get_Line (File));
+   --       Append (Result, ASCII.LF);
+   --    end loop;
+   --    Ada.Text_IO.Close (File);
+   --    return To_String (Result);
 
-   end Read_File;
+   --  end Read_File;
 
 end Basic_Openai_Call;
