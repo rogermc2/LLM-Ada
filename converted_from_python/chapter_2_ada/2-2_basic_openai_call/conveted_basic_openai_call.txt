@@ -106,7 +106,7 @@ procedure Main is
    Args     : Argument_List (1 .. 8);
 
 begin
-   -- Equivalent of OpenAI(): the API key is read from the environment.
+   --  Equivalent of OpenAI(): the API key is read from the environment.
    if not Ada.Environment_Variables.Exists (Key_Name) then
       raise Program_Error with "OPENAI_API_KEY environment variable is not set";
    end if;

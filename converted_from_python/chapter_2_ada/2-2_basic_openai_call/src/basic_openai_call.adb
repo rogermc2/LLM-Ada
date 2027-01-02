@@ -101,7 +101,7 @@ package body Basic_Openai_Call is
          "openai_request.json";
       Response_File : constant String :=
          "openai_response.json";
-      Key_Name : constant String := "OPENAI_API_KEY";
+      Key_Name : constant String := "OPENAI_API";
       Body_Txt : constant String := Build_Body;
       Key      : Unbounded_String;
       Arg_1    : aliased String := "-sS";
@@ -129,65 +129,67 @@ package body Basic_Openai_Call is
       Result_Code : Integer;
    begin
       --  Equivalent of OpenAI(): the API key is read from the environment.
-      if not Ada.Environment_Variables.Exists (Key_Name) then
-         raise Program_Error with
-            "OPENAI_API_KEY environment variable is not set";
+      if Ada.Environment_Variables.Exists (Key_Name) then
+         Key :=
+          To_Unbounded_String (Ada.Environment_Variables.Value (Key_Name));
+
+         --  Write the request body to a file so curl can send it without
+         --  shell quoting issues.
+         Ada.Text_IO.Create (Req_File, Ada.Text_IO.Out_File, Request_File);
+         Ada.Text_IO.Put (Req_File, Body_Txt);
+         Ada.Text_IO.Close (Req_File);
+
+         --  client.chat.completions.create(...): performed by curl
+         --  against the OpenAI endpoint.);
+         GNAT.OS_Lib.Spawn (Program_Name => "curl",
+               Args         => Arg_List,
+               Output_File  => Response_File,
+               Success      => OK,
+               Return_Code  => Result_Code,
+               Err_To_Out   => True);
+
+         for A of Arg_List loop
+            GNAT.OS_Lib.Free (A);
+         end loop;
+
+         if not OK or else Result_Code /= 0 then
+            raise Program_Error with "HTTP request failed (curl return code"
+            & Integer'Image (Result_Code) & ")";
+         end if;
+
+         declare
+            Resp : constant Read_Result := Read_File (Response_File);
+         begin
+            if not Resp.Success then
+               raise Program_Error with "Invalid JSON response: " &
+                  Format_Parsing_Error (Resp.Error);
+            end if;
+
+            if Kind (Resp.Value) = JSON_Object_Type and then
+            Has_Field (Resp.Value, "error")
+            then
+               raise Program_Error with
+                  "API returned an error: " & Write (Resp.Value);
+            end if;
+
+            if Has_Field (Resp.Value, "choices") and then
+               Kind (Get (Resp.Value, "choices")) = JSON_Array_Type
+            then
+               --  print(response.choices[0].message.content)
+               declare
+                  Choices : constant JSON_Array := Get (Resp.Value, "choices");
+                  First   : constant JSON_Value := Get (Choices, 1);
+                  Message : constant JSON_Value := Get (First, "message");
+                  Content : constant String     := Get (Message, "content");
+               begin
+                  Ada.Text_IO.Put_Line (Content);
+               end;
+            end if;
+         end;
+      else
+         raise Program_Error with "Environment variable " &
+            Key_Name & " not found";
       end if;
-      Key := To_Unbounded_String (Ada.Environment_Variables.Value (Key_Name));
-
-      --  Write the request body to a file so curl can send it without
-      --  shell quoting issues.
-      Ada.Text_IO.Create (Req_File, Ada.Text_IO.Out_File, Request_File);
-      Ada.Text_IO.Put (Req_File, Body_Txt);
-      Ada.Text_IO.Close (Req_File);
-
-      --  client.chat.completions.create(...): performed by curl
-      --  against the OpenAI endpoint.);
-      GNAT.OS_Lib.Spawn (Program_Name => "curl",
-            Args         => Arg_List,
-            Output_File  => Response_File,
-            Success      => OK,
-            Return_Code  => Result_Code,
-            Err_To_Out   => True);
-
-      for A of Arg_List loop
-         GNAT.OS_Lib.Free (A);
-      end loop;
-
-      if not OK or else Result_Code /= 0 then
-         raise Program_Error with "HTTP request failed (curl return code"
-          & Integer'Image (Result_Code) & ")";
-      end if;
-
-      declare
-         Resp : constant Read_Result := Read_File (Response_File);
-      begin
-         if not Resp.Success then
-            raise Program_Error with "Invalid JSON response: " &
-               Format_Parsing_Error (Resp.Error);
-         end if;
-
-         if Kind (Resp.Value) = JSON_Object_Type and then
-          Has_Field (Resp.Value, "error")
-         then
-            raise Program_Error with
-               "API returned an error: " & Write (Resp.Value);
-         end if;
-
-         if Has_Field (Resp.Value, "choices") and then
-            Kind (Get (Resp.Value, "choices")) = JSON_Array_Type
-         then
-            --  print(response.choices[0].message.content)
-            declare
-               Choices : constant JSON_Array := Get (Resp.Value, "choices");
-               First   : constant JSON_Value := Get (Choices, 1);
-               Message : constant JSON_Value := Get (First, "message");
-               Content : constant String     := Get (Message, "content");
-            begin
-               Ada.Text_IO.Put_Line (Content);
-            end;
-         end if;
-      end;
 
    exception
       when anError : others =>
