@@ -7,7 +7,7 @@ with Setup;
 procedure Basic_LLM_API is
 begin
    Put_Line ("Basic_LLM_API starting.");
-   Setup.Setup_Environment;
+   Setup.OpenAI;
    Put_Line ("Basic_LLM_API Environment set.");
    Basic_Openai_Call.Chat_Completion;
 

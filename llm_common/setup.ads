@@ -1,5 +1,5 @@
 package Setup is
 
-   procedure Setup_Environment;
+   procedure OpenAI;
 
 end Setup;

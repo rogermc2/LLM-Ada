@@ -124,11 +124,11 @@ package body Setup is
 
    end Load_Dotenv;
 
-   procedure Setup_Environment is
+   procedure OpenAI is
       PROJECT_ROOT : constant String := Find_Project_Root;
    begin
       Load_Dotenv (Compose (PROJECT_ROOT, ".env"));
 
-   end Setup_Environment;
+   end OpenAI;
 
 end Setup;
