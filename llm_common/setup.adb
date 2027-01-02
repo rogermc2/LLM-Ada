@@ -111,14 +111,14 @@ package body Setup is
          end loop;
          Close (File);
       else
-         Put_Line ("Load_Dotenv path " & Path &
+         Put_Line ("Setup.Load_Dotenv path: " & Path &
             " doesn't exist.");
       end if;
-      Put_Line ("Load_Dotenv path " & Path);
+      Put_Line ("Setup.Load_Dotenv path: " & Path);
 
    exception
       when anError : others =>
-      Put_Line ("Load_Dotenv error: " &
+      Put_Line ("Setup.Load_Dotenv error: " &
       (Exception_Information (anError)));
       raise;
 

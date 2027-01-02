@@ -16,9 +16,6 @@ with GNATCOLL.JSON; use GNATCOLL.JSON;
 --  with Common; use Common;
 
 package body Basic_Openai_Call is
-
-   --  type Argument_List is array (Positive range <>) of String;
-
    --  Build_Body builds the JSON request body equivalent to the Python
    --  "model" and "messages" arguments.
    function Build_Body return String is
@@ -47,18 +44,24 @@ package body Basic_Openai_Call is
    begin
       Msg_Pos := Index (Resp, """message""");
       if Msg_Pos = 0 then
-         raise Program_Error with "No message field in response: " & Resp;
+         raise Program_Error with
+            "Basic_Openai_Call.Extract_Content: No message field in response: "
+            & Resp;
       end if;
 
       Cont_Pos := Index (Resp, """content""", Msg_Pos);
       if Cont_Pos = 0 then
-         raise Program_Error with "No content field in response: " & Resp;
+         raise Program_Error with
+         "Basic_Openai_Call.Extract_Content: " &
+            "No content field in response: " & Resp;
       end if;
 
       Colon := Index (Resp, ":", Cont_Pos + 9);
       Quote := Index (Resp, """", Colon + 1);
       if Quote = 0 then
-         raise Program_Error with "Malformed content field in response";
+         raise Program_Error with
+            "Basic_Openai_Call.Extract_Content:" &
+               " Malformed content field in response";
       end if;
 
       I := Quote + 1;
@@ -97,42 +100,48 @@ package body Basic_Openai_Call is
    end Extract_Content;
 
    procedure Openai_Call (Model : String) is
+      Routine_Name  : constant String := "Basic_Openai_Call.Openai_Call: ";
       Request_File  : constant String :=
          "openai_request.json";
       Response_File : constant String :=
          "openai_response.json";
-      Key_Name : constant String := "OPENAI_API";
-      Body_Txt : constant String := Build_Body;
-      Key      : Unbounded_String;
-      Arg_1    : aliased String := "-sS";
-      Arg_2 : aliased String :=
+      Key_Name      : constant String := "OPENAI_API";
+      Body_Txt      : constant String := Build_Body;
+      Key           : Unbounded_String;
+      Arg_1         : aliased String := "-sS";
+      Arg_2         : aliased String :=
       "https://api.openai.com/v1/chat/completions";
-      Arg_3    : aliased String := "-H";
-      Arg_4    : aliased String :=
+      Arg_3         : aliased String := "-H";
+      Arg_4         : aliased String :=
       "Content-Type: application/json";
-      Arg_5    : aliased String := "-H";
-      Arg_6    : aliased String :=
+      Arg_5         : aliased String := "-H";
+      Arg_6         : aliased String :=
       "Authorization: Bearer " & To_String (Key);
-      Arg_7    : aliased String := "-d";
-      Arg_8    : aliased String := "@" & Request_File;
-      Arg_List : GNAT.OS_Lib.Argument_List (1 .. 8) :=
-      [1 => Arg_1'Unchecked_Access,
-      2 => Arg_2'Unchecked_Access,
-      3 => Arg_3'Unchecked_Access,
-      4 => Arg_4'Unchecked_Access,
-      5 => Arg_5'Unchecked_Access,
-      6 => Arg_6'Unchecked_Access,
-      7 => Arg_7'Unchecked_Access,
-      8 => Arg_8'Unchecked_Access];
-      Req_File    : Ada.Text_IO.File_Type;
-      OK          : Boolean;
-      Result_Code : Integer;
+      Arg_7         : aliased String := "-d";
+      Arg_8         : aliased String := "@" & Request_File;
+      Arg_List      : GNAT.OS_Lib.Argument_List (1 .. 8) :=
+         [1 => Arg_1'Unchecked_Access,
+         2 => Arg_2'Unchecked_Access,
+         3 => Arg_3'Unchecked_Access,
+         4 => Arg_4'Unchecked_Access,
+         5 => Arg_5'Unchecked_Access,
+         6 => Arg_6'Unchecked_Access,
+         7 => Arg_7'Unchecked_Access,
+         8 => Arg_8'Unchecked_Access];
+      Req_File     : Ada.Text_IO.File_Type;
+      OK           : Boolean;
+      Result_Code  : Integer;
    begin
       --  Equivalent of OpenAI(): the API key is read from the environment.
-      if Ada.Environment_Variables.Exists (Key_Name) then
+      if not Ada.Environment_Variables.Exists (Key_Name) then
+         raise Program_Error with Routine_Name &
+            "Environment variable " & Key_Name & " not found";
+      else
          Key :=
-          To_Unbounded_String (Ada.Environment_Variables.Value (Key_Name));
-
+         To_Unbounded_String (Ada.Environment_Variables.Value (Key_Name));
+         Put_Line (Routine_Name &
+            "using OpenAI API key from environment variable " &
+            Key_Name & "  " & To_String (Key));
          --  Write the request body to a file so curl can send it without
          --  shell quoting issues.
          Ada.Text_IO.Create (Req_File, Ada.Text_IO.Out_File, Request_File);
@@ -153,22 +162,24 @@ package body Basic_Openai_Call is
          end loop;
 
          if not OK or else Result_Code /= 0 then
-            raise Program_Error with "HTTP request failed (curl return code"
-            & Integer'Image (Result_Code) & ")";
+            raise Program_Error with Routine_Name &
+               "HTTP request failed (curl return code" &
+               Integer'Image (Result_Code) & ")";
          end if;
 
          declare
             Resp : constant Read_Result := Read_File (Response_File);
          begin
             if not Resp.Success then
-               raise Program_Error with "Invalid JSON response: " &
+               raise Program_Error with Routine_Name &
+                  "Invalid JSON response: " &
                   Format_Parsing_Error (Resp.Error);
             end if;
 
             if Kind (Resp.Value) = JSON_Object_Type and then
             Has_Field (Resp.Value, "error")
             then
-               raise Program_Error with
+               raise Program_Error with Routine_Name &
                   "API returned an error: " & Write (Resp.Value);
             end if;
 
@@ -186,14 +197,12 @@ package body Basic_Openai_Call is
                end;
             end if;
          end;
-      else
-         raise Program_Error with "Environment variable " &
-            Key_Name & " not found";
       end if;
 
    exception
       when anError : others =>
-         Put_Line ("Openai_Call error: " & (Exception_Information (anError)));
+         Put_Line (Routine_Name & "error: " &
+            (Exception_Information (anError)));
       raise;
 
    end Openai_Call;
