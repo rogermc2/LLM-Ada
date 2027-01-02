@@ -1,7 +1,0 @@
-obj/
-bin/
-alire/
-config/
-basic_llm_api
-*.DS_Store
-.env

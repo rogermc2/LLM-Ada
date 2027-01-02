@@ -1,7 +1,0 @@
-obj/
-bin/
-alire/
-config/
-setup_environment
-*.DS_Store
-.env
