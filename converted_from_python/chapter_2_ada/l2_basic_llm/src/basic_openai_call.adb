@@ -79,11 +79,16 @@ package body Basic_Openai_Call is
          Data  => Write (Request, Compact => True),
          Content_Type => "application/json",
          Headers => Headers);
+      Put_Line ("Chat_Completion request sent");
 
       Status := Reply.Status_Code;
       case Status is
          when AWS.Messages.S400 => Put_Line ("Chat_Completion Status: " &
          AWS.Messages.Status_Code'Image (Status) &  " (Client _error)");
+         Put_Line ("Is Ollama running? " &
+            "If not, start it in Terminal with 'ollama serve'.");
+         when AWS.Messages.S401 => Put_Line ("Chat_Completion Status: " &
+         AWS.Messages.Status_Code'Image (Status) &  " (Unauthorized)");
          when others => null;
       end case;
       --  Put_Line ("Chat_Completion Status: " &
